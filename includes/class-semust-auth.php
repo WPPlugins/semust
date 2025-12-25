@@ -37,6 +37,13 @@ class SEMUST_Auth {
             );
         }
 
+        // Set current user to admin after successful API key auth
+        // This is needed for current_user_can() checks in update operations
+        $admins = get_users(['role' => 'administrator', 'number' => 1]);
+        if (!empty($admins)) {
+            wp_set_current_user($admins[0]->ID);
+        }
+
         return true;
     }
 

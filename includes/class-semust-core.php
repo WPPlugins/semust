@@ -8,6 +8,7 @@ class SEMUST_Core {
     public $api;
     public $auth;
     public $posts;
+    public $media;
     public $admin;
 
     public static function instance() {
@@ -25,7 +26,8 @@ class SEMUST_Core {
     private function load_dependencies() {
         $this->auth = new SEMUST_Auth();
         $this->posts = new SEMUST_Posts();
-        $this->api = new SEMUST_Api($this->auth, $this->posts);
+        $this->media = new SEMUST_Media();
+        $this->api = new SEMUST_Api($this->auth, $this->posts, $this->media);
 
         if (is_admin()) {
             $this->admin = new SEMUST_Admin();

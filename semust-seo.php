@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEMUST
  * Description: Connect your WordPress site to SEMUST SEO platform
- * Version: 1.0.1
+ * Version: 1.2.0
  * Author: SEMUST
  * Author URI: https://semust.com/hakkimizda
  * License: GPL v2 or later
@@ -12,11 +12,16 @@
  * Requires at least: 5.0
  * Requires PHP: 7.4
  * Tested up to: 6.9
+ *
+ * Changelog:
+ * 1.2.0 - Added media library management, featured image support, and WordPress post management
+ * 1.0.1 - Previous version
+ * 1.0.0 - Initial release
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('SEMUST_VERSION', '1.0.0');
+define('SEMUST_VERSION', '1.2.0');
 define('SEMUST_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SEMUST_PLUGIN_URL', plugin_dir_url(__FILE__));
 

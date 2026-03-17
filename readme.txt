@@ -3,7 +3,7 @@ Contributors: semust
 Tags: seo, internal linking, content optimization, ai content, seo tools
 Requires at least: 5.0
 Tested up to: 6.9
-Stable tag: 1.0.1
+Stable tag: 1.2.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -82,10 +82,3 @@ For more details about SEMUST capabilities, visit [semust.com](https://semust.co
 = How do I get support? =
 
 For support and questions, please visit [semust.com](https://semust.com) or contact us through the SEMUST dashboard.
-
-== Changelog ==
-
-= 1.0.0 =
-* Initial release
-* REST API endpoints for post management
-* Admin settings page with v2 design

@@ -36,6 +36,77 @@ class SEMUST_Core {
 
     private function init_hooks() {
         add_action('rest_api_init', [$this->api, 'register_routes']);
+
+        // Webhook hooks — fire on post changes
+        add_action('save_post', [$this, 'on_post_saved'], 20, 3);
+        add_action('before_delete_post', [$this, 'on_post_deleted'], 10, 1);
+    }
+
+    /**
+     * Fire webhooks when a post is saved (created or updated)
+     */
+    public function on_post_saved($post_id, $post, $update) {
+        // Skip revisions, autosaves, and non-post types
+        if (wp_is_post_revision($post_id) || wp_is_post_autosave($post_id)) return;
+        if (!in_array($post->post_type, ['post', 'page'], true)) return;
+
+        $event = $update ? 'post_updated' : 'post_created';
+        $this->fire_webhooks($event, [
+            'post_id'  => $post_id,
+            'title'    => $post->post_title,
+            'url'      => get_permalink($post_id),
+            'status'   => $post->post_status,
+            'modified' => $post->post_modified,
+        ]);
+    }
+
+    /**
+     * Fire webhooks when a post is deleted
+     */
+    public function on_post_deleted($post_id) {
+        $post = get_post($post_id);
+        if (!$post || !in_array($post->post_type, ['post', 'page'], true)) return;
+
+        $this->fire_webhooks('post_deleted', [
+            'post_id' => $post_id,
+            'title'   => $post->post_title,
+            'url'     => get_permalink($post_id),
+        ]);
+    }
+
+    /**
+     * Fire registered webhooks for an event
+     */
+    private function fire_webhooks($event, $payload) {
+        $webhooks = get_option('semust_webhooks', []);
+        if (empty($webhooks) || !is_array($webhooks)) return;
+
+        $api_key = get_option('semust_api_key', '');
+
+        foreach ($webhooks as $webhook) {
+            if (empty($webhook['callback_url'])) continue;
+            if (!empty($webhook['events']) && !in_array($event, $webhook['events'], true)) continue;
+
+            // Fire async via wp_remote_post (non-blocking)
+            $body = wp_json_encode([
+                'event'     => $event,
+                'timestamp' => current_time('mysql', true),
+                'data'      => $payload,
+            ]);
+
+            $signature = hash_hmac('sha256', $body, $api_key);
+
+            wp_remote_post($webhook['callback_url'], [
+                'timeout'   => 5,
+                'blocking'  => false,
+                'headers'   => [
+                    'Content-Type'       => 'application/json',
+                    'X-SEMUST-Signature' => $signature,
+                    'X-SEMUST-Event'     => $event,
+                ],
+                'body' => $body,
+            ]);
+        }
     }
 
     // Prevent cloning and unserialization

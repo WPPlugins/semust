@@ -35,23 +35,134 @@ class SEMUST_Posts {
     }
 
     /**
+     * Find post by ID directly
+     */
+    public function find_by_id($post_id) {
+        $post_id = absint($post_id);
+        if (!$post_id) {
+            return null;
+        }
+        return $this->get_post_data($post_id);
+    }
+
+    /**
      * Get post data by ID
      */
     public function get_post_data($post_id) {
         $post = get_post($post_id);
 
-        if (!$post || $post->post_status !== 'publish') {
+        if (!$post || !in_array($post->post_status, ['publish', 'draft', 'pending', 'private', 'future'], true)) {
             return null;
         }
 
+        // Author info
+        $author_name = get_the_author_meta('display_name', $post->post_author);
+
+        // Categories
+        $post_categories = wp_get_post_categories($post_id, ['fields' => 'all']);
+        $categories = [];
+        if (!is_wp_error($post_categories)) {
+            foreach ($post_categories as $cat) {
+                $categories[] = [
+                    'id'   => $cat->term_id,
+                    'name' => $cat->name,
+                    'slug' => $cat->slug,
+                ];
+            }
+        }
+
+        // Tags
+        $post_tags = wp_get_post_tags($post_id);
+        $tags = [];
+        if (!is_wp_error($post_tags) && $post_tags) {
+            foreach ($post_tags as $tag) {
+                $tags[] = [
+                    'id'   => $tag->term_id,
+                    'name' => $tag->name,
+                    'slug' => $tag->slug,
+                ];
+            }
+        }
+
+        // SEO metadata (Yoast / RankMath)
+        $seo = $this->get_seo_meta($post_id);
+
         return [
-            'post_id' => $post_id,
-            'title' => $post->post_title,
-            'content' => $post->post_content,
-            'url' => get_permalink($post_id),
-            'modified' => $post->post_modified,
-            'type' => $post->post_type
+            'post_id'         => $post_id,
+            'title'           => $post->post_title,
+            'content'         => $post->post_content,
+            'excerpt'         => $post->post_excerpt,
+            'slug'            => $post->post_name,
+            'url'             => get_permalink($post_id),
+            'modified'        => $post->post_modified,
+            'status'          => $post->post_status,
+            'type'            => $post->post_type,
+            'author_id'       => (int) $post->post_author,
+            'author_name'     => $author_name ?: '',
+            'categories'      => $categories,
+            'tags'            => $tags,
+            'seo_title'       => $seo['title'],
+            'seo_description' => $seo['description'],
+            'seo_plugin'      => $seo['plugin'],
         ];
+    }
+
+    /**
+     * Detect SEO plugin and read meta fields
+     */
+    private function get_seo_meta($post_id) {
+        $result = ['title' => '', 'description' => '', 'plugin' => ''];
+
+        // Check RankMath first (more common in Turkey)
+        if (class_exists('RankMath')) {
+            $result['plugin'] = 'rank_math';
+            $result['title'] = get_post_meta($post_id, 'rank_math_title', true) ?: '';
+            $result['description'] = get_post_meta($post_id, 'rank_math_description', true) ?: '';
+            return $result;
+        }
+
+        // Check Yoast
+        if (defined('WPSEO_VERSION')) {
+            $result['plugin'] = 'yoast';
+            $result['title'] = get_post_meta($post_id, '_yoast_wpseo_title', true) ?: '';
+            $result['description'] = get_post_meta($post_id, '_yoast_wpseo_metadesc', true) ?: '';
+            return $result;
+        }
+
+        // Check All in One SEO
+        if (class_exists('AIOSEO\\Plugin\\AIOSEO')) {
+            $result['plugin'] = 'aioseo';
+            $result['title'] = get_post_meta($post_id, '_aioseo_title', true) ?: '';
+            $result['description'] = get_post_meta($post_id, '_aioseo_description', true) ?: '';
+            return $result;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Write SEO meta fields to detected plugin
+     */
+    public function set_seo_meta($post_id, $seo_title, $seo_description) {
+        if (class_exists('RankMath')) {
+            if ($seo_title) update_post_meta($post_id, 'rank_math_title', sanitize_text_field($seo_title));
+            if ($seo_description) update_post_meta($post_id, 'rank_math_description', sanitize_text_field($seo_description));
+            return 'rank_math';
+        }
+
+        if (defined('WPSEO_VERSION')) {
+            if ($seo_title) update_post_meta($post_id, '_yoast_wpseo_title', sanitize_text_field($seo_title));
+            if ($seo_description) update_post_meta($post_id, '_yoast_wpseo_metadesc', sanitize_text_field($seo_description));
+            return 'yoast';
+        }
+
+        if (class_exists('AIOSEO\\Plugin\\AIOSEO')) {
+            if ($seo_title) update_post_meta($post_id, '_aioseo_title', sanitize_text_field($seo_title));
+            if ($seo_description) update_post_meta($post_id, '_aioseo_description', sanitize_text_field($seo_description));
+            return 'aioseo';
+        }
+
+        return '';
     }
 
     /**

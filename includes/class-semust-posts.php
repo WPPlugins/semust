@@ -51,7 +51,7 @@ class SEMUST_Posts {
     public function get_post_data($post_id) {
         $post = get_post($post_id);
 
-        if (!$post || !in_array($post->post_status, ['publish', 'draft', 'pending', 'private', 'future'], true)) {
+        if (!$post || !in_array($post->post_status, ['publish', 'draft', 'pending', 'private', 'future', 'trash', 'inherit'], true)) {
             return null;
         }
 
@@ -87,23 +87,29 @@ class SEMUST_Posts {
         // SEO metadata (Yoast / RankMath)
         $seo = $this->get_seo_meta($post_id);
 
+        // Featured image
+        $featured_image_id = get_post_thumbnail_id($post_id);
+        $featured_image_url = $featured_image_id ? wp_get_attachment_url($featured_image_id) : '';
+
         return [
-            'post_id'         => $post_id,
-            'title'           => $post->post_title,
-            'content'         => $post->post_content,
-            'excerpt'         => $post->post_excerpt,
-            'slug'            => $post->post_name,
-            'url'             => get_permalink($post_id),
-            'modified'        => $post->post_modified,
-            'status'          => $post->post_status,
-            'type'            => $post->post_type,
-            'author_id'       => (int) $post->post_author,
-            'author_name'     => $author_name ?: '',
-            'categories'      => $categories,
-            'tags'            => $tags,
-            'seo_title'       => $seo['title'],
-            'seo_description' => $seo['description'],
-            'seo_plugin'      => $seo['plugin'],
+            'post_id'            => $post_id,
+            'title'              => $post->post_title,
+            'content'            => $post->post_content,
+            'excerpt'            => $post->post_excerpt,
+            'slug'               => $post->post_name,
+            'url'                => get_permalink($post_id),
+            'modified'           => $post->post_modified,
+            'status'             => $post->post_status,
+            'type'               => $post->post_type,
+            'author_id'          => (int) $post->post_author,
+            'author_name'        => $author_name ?: '',
+            'categories'         => $categories,
+            'tags'               => $tags,
+            'featured_image_id'  => $featured_image_id ? (int) $featured_image_id : 0,
+            'featured_image_url' => $featured_image_url ?: '',
+            'seo_title'          => $seo['title'],
+            'seo_description'    => $seo['description'],
+            'seo_plugin'         => $seo['plugin'],
         ];
     }
 

@@ -130,6 +130,13 @@ class SEMUST_Api {
             ]
         ]);
 
+        // GET /authors - List authors who can edit posts
+        register_rest_route(self::NAMESPACE, '/authors', [
+            'methods' => WP_REST_Server::READABLE,
+            'callback' => [$this, 'list_authors'],
+            'permission_callback' => [$this->auth, 'verify_request'],
+        ]);
+
         // GET /categories - List categories
         register_rest_route(self::NAMESPACE, '/categories', [
             'methods' => WP_REST_Server::READABLE,
@@ -175,6 +182,17 @@ class SEMUST_Api {
         }
 
         if (!$post) {
+            // Check if post exists with an unsupported status
+            if ($post_id) {
+                $raw = get_post(absint($post_id));
+                if ($raw) {
+                    return new WP_Error(
+                        'semust_post_status_excluded',
+                        sprintf('Post found but status "%s" is not supported', $raw->post_status),
+                        ['status' => 404, 'post_status' => $raw->post_status]
+                    );
+                }
+            }
             $identifier = $post_id ? "ID: $post_id" : $url;
             return new WP_Error(
                 'semust_post_not_found',
@@ -275,6 +293,10 @@ class SEMUST_Api {
                 $post_data['post_date'] = $meta['date'];
                 $post_data['post_date_gmt'] = get_gmt_from_date($meta['date']);
             }
+            // Author
+            if (!empty($meta['author_id']) && absint($meta['author_id']) > 0) {
+                $post_data['post_author'] = absint($meta['author_id']);
+            }
         }
 
         $post_id = wp_insert_post($post_data, true);
@@ -348,6 +370,10 @@ class SEMUST_Api {
             if (!empty($meta['date']) && !empty($meta['status']) && $meta['status'] === 'future') {
                 $post_data['post_date'] = $meta['date'];
                 $post_data['post_date_gmt'] = get_gmt_from_date($meta['date']);
+            }
+            // Author
+            if (!empty($meta['author_id']) && absint($meta['author_id']) > 0) {
+                $post_data['post_author'] = absint($meta['author_id']);
             }
         }
 
@@ -762,6 +788,33 @@ class SEMUST_Api {
         return rest_ensure_response([
             'success'    => true,
             'categories' => array_values($result),
+        ]);
+    }
+
+    /**
+     * GET /authors - List WordPress users who can edit posts
+     */
+    public function list_authors($request) {
+        $users = get_users([
+            'capability' => ['edit_posts'],
+            'orderby'    => 'display_name',
+            'order'      => 'ASC',
+        ]);
+
+        $authors = [];
+        foreach ($users as $user) {
+            $authors[] = [
+                'id'           => (int) $user->ID,
+                'display_name' => $user->display_name,
+                'email'        => $user->user_email,
+                'login'        => $user->user_login,
+                'avatar'       => get_avatar_url($user->ID, ['size' => 48]),
+            ];
+        }
+
+        return rest_ensure_response([
+            'success' => true,
+            'authors' => $authors,
         ]);
     }
 

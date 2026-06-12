@@ -30,3 +30,14 @@ $wpdb->query(
 
 // Clear any scheduled cron events
 wp_clear_scheduled_hook('semust_daily_cleanup');
+wp_clear_scheduled_hook('semust_llms_scheduled_regenerate');
+
+// Delete llms.txt specific options
+delete_option('semust_llms_content');
+delete_option('semust_llms_full_content');
+delete_option('semust_llms_log');
+delete_option('semust_llms_last_generated');
+delete_option('semust_llms_cron_status');
+delete_option('semust_llms_working_urls');
+delete_option('semust_llms_working_processed');
+delete_option('semust_wizard_completed');

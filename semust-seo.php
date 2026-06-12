@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEMUST
  * Description: Connect your WordPress site to SEMUST SEO platform
- * Version: 1.3.1
+ * Version: 1.4.0
  * Author: SEMUST
  * Author URI: https://semust.com/hakkimizda
  * License: GPL v2 or later
@@ -14,6 +14,7 @@
  * Tested up to: 6.9
  *
  * Changelog:
+ * 1.4.0 - Added llms.txt generator with enable/disable toggle, DB+sitemap URL discovery, SEO description extraction, AJAX batch processing with progress bar, auto-update schedule, persistent generation log
  * 1.3.1 - Added featured image in post data, authors endpoint, author selection on publish
  * 1.3.0 - Added fetch post by ID, support for draft/pending/private posts
  * 1.2.0 - Added media library management, featured image support, and WordPress post management
@@ -23,7 +24,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('SEMUST_VERSION', '1.3.1');
+define('SEMUST_VERSION', '1.4.0');
 define('SEMUST_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SEMUST_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -45,6 +46,13 @@ function semust_init() {
     SEMUST_Core::instance();
 }
 add_action('plugins_loaded', 'semust_init');
+
+// Add "Settings" link on the Plugins page
+add_filter('plugin_action_links_' . plugin_basename(__FILE__), function($links) {
+    $settings_link = '<a href="' . esc_url(admin_url('options-general.php?page=semust')) . '">' . __('Settings', 'semust') . '</a>';
+    array_unshift($links, $settings_link);
+    return $links;
+});
 
 // Simple translation system
 function semust_translate($text) {
@@ -78,11 +86,41 @@ register_activation_hook(__FILE__, function() {
     add_option('semust_api_key', '');
     add_option('semust_settings', [
         'enabled' => true,
-        'log_requests' => false
+        'log_requests' => false,
+        'llms_enabled' => false,
+        'llms_post_types' => ['post', 'page'],
+        'llms_exclude_categories' => [],
+        'llms_exclude_tags' => [],
+        'llms_site_description' => '',
+        'llms_max_entries' => 500,
+        'llms_generate_full' => false,
+        'llms_schedule' => 3,
+        'llms_include_sitemap' => true,
     ]);
+
+    // Wizard: flag for first-time setup + redirect transient
+    add_option('semust_wizard_completed', false);
+    set_transient('semust_activation_redirect', true, 30);
+});
+
+// Redirect to wizard on first activation
+add_action('admin_init', function() {
+    if (!get_transient('semust_activation_redirect')) {
+        return;
+    }
+    delete_transient('semust_activation_redirect');
+
+    // Don't redirect on multisite bulk activation or if wizard already done
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check
+    if (isset($_GET['activate-multi']) || get_option('semust_wizard_completed')) {
+        return;
+    }
+
+    wp_safe_redirect(admin_url('admin.php?page=semust-wizard'));
+    exit;
 });
 
 // Deactivation hook
 register_deactivation_hook(__FILE__, function() {
-    // Cleanup if needed
+    wp_clear_scheduled_hook('semust_llms_scheduled_regenerate');
 });

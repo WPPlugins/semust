@@ -9,6 +9,7 @@ class SEMUST_Core {
     public $auth;
     public $posts;
     public $media;
+    public $llms;
     public $admin;
 
     public static function instance() {
@@ -27,6 +28,7 @@ class SEMUST_Core {
         $this->auth = new SEMUST_Auth();
         $this->posts = new SEMUST_Posts();
         $this->media = new SEMUST_Media();
+        $this->llms = new SEMUST_Llms();
         $this->api = new SEMUST_Api($this->auth, $this->posts, $this->media);
 
         if (is_admin()) {
@@ -58,6 +60,15 @@ class SEMUST_Core {
             'status'   => $post->post_status,
             'modified' => $post->post_modified,
         ]);
+
+        // Invalidate llms.txt cache if feature is enabled
+        if ($this->llms && $this->llms->is_enabled()) {
+            $settings = $this->llms->get_settings();
+            $llms_post_types = $settings['llms_post_types'] ?? ['post', 'page'];
+            if (in_array($post->post_type, $llms_post_types, true)) {
+                $this->llms->invalidate_cache();
+            }
+        }
     }
 
     /**
@@ -72,6 +83,15 @@ class SEMUST_Core {
             'title'   => $post->post_title,
             'url'     => get_permalink($post_id),
         ]);
+
+        // Invalidate llms.txt cache if feature is enabled
+        if ($this->llms && $this->llms->is_enabled()) {
+            $settings = $this->llms->get_settings();
+            $llms_post_types = $settings['llms_post_types'] ?? ['post', 'page'];
+            if (in_array($post->post_type, $llms_post_types, true)) {
+                $this->llms->invalidate_cache();
+            }
+        }
     }
 
     /**

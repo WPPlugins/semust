@@ -14,44 +14,59 @@
     --semust-error-bg: #fee2e2;
 }
 
+/* Hidden page title — absorbs WP admin notices above our design */
+h1.semust-page-title {
+    font-size: 0 !important;
+    line-height: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    visibility: hidden;
+    overflow: hidden;
+}
+
 /* Main Container */
 .semust-settings {
     max-width: 700px;
+    padding-top: 8px;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-.semust-settings h1 {
-    color: var(--semust-text);
-    font-size: 24px;
-    font-weight: 600;
-    margin-bottom: 8px;
-}
-
-/* Header with Logo */
+/* Header with Logo — styled as a card */
 .semust-header {
     display: flex;
     align-items: center;
     gap: 16px;
     margin-bottom: 24px;
+    padding: 20px 24px;
+    background: var(--semust-card-bg);
+    border: 1px solid var(--semust-border);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.semust-header-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.semust-wizard-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .semust-logo {
-    width: 48px;
-    height: 48px;
-    background: var(--semust-card-bg);
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--semust-border);
-    padding: 8px;
-    box-sizing: border-box;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
 }
 
 .semust-logo img {
     width: 100%;
     height: 100%;
     object-fit: contain;
+    display: block;
 }
 
 /* Cards */
@@ -64,13 +79,13 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
-.semust-card h2 {
-    margin: 0 0 16px 0;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--semust-border);
-    color: var(--semust-text);
-    font-size: 16px;
-    font-weight: 600;
+.semust-settings .semust-card h2 {
+    margin: 0 0 16px 0 !important;
+    padding: 0 0 12px 0 !important;
+    border-bottom: 1px solid var(--semust-border) !important;
+    color: var(--semust-text) !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
 }
 
 .semust-card p {
@@ -124,7 +139,11 @@
     padding: 16px 0;
 }
 
-.semust-card input[type="text"] {
+.semust-card input[type="text"],
+.semust-card input[type="password"],
+.semust-card input[type="number"],
+.semust-card select,
+.semust-card textarea {
     border: 1px solid var(--semust-border);
     border-radius: 8px;
     padding: 10px 14px;
@@ -132,7 +151,11 @@
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.semust-card input[type="text"]:focus {
+.semust-card input[type="text"]:focus,
+.semust-card input[type="password"]:focus,
+.semust-card input[type="number"]:focus,
+.semust-card select:focus,
+.semust-card textarea:focus {
     border-color: var(--semust-accent);
     box-shadow: 0 0 0 3px rgba(178, 86, 46, 0.1);
     outline: none;
@@ -225,10 +248,15 @@
 /* Settings page header overrides */
 .semust-settings-title {
     margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    color: var(--semust-text) !important;
+    font-size: 20px !important;
+    font-weight: 600 !important;
 }
 
 .semust-settings-subtitle {
-    margin: 4px 0 0;
+    margin: 4px 0 0 !important;
     color: var(--semust-text-secondary);
     font-size: 14px;
 }
@@ -254,6 +282,352 @@
     font-size: 12px;
 }
 
+/* Toggle Switch */
+.semust-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--semust-text);
+}
+
+.semust-toggle input[type="checkbox"] {
+    display: none;
+}
+
+.semust-toggle-slider {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    background: var(--semust-border);
+    border-radius: 12px;
+    transition: background 0.2s;
+    flex-shrink: 0;
+}
+
+.semust-toggle-slider::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.semust-toggle input:checked + .semust-toggle-slider {
+    background: var(--semust-success);
+}
+
+.semust-toggle input:checked + .semust-toggle-slider::after {
+    transform: translateX(20px);
+}
+
+/* Checkbox Grid */
+.semust-checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.semust-checkbox-grid label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--semust-text);
+    cursor: pointer;
+}
+
+.semust-checkbox-grid--scrollable {
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid var(--semust-border);
+    border-radius: 8px;
+}
+
+.semust-count {
+    color: var(--semust-text-secondary);
+    font-size: 12px;
+}
+
+/* Main Page Tabs */
+/* Main Page Tabs — must override WP admin button defaults */
+.semust-settings .semust-main-tabs {
+    display: flex !important;
+    gap: 0 !important;
+    border-bottom: 2px solid var(--semust-border) !important;
+    margin-bottom: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+.semust-settings .semust-main-tabs .semust-main-tab {
+    padding: 14px 28px !important;
+    margin: 0 !important;
+    margin-bottom: -2px !important;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 3px solid transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: var(--semust-text-secondary) !important;
+    cursor: pointer !important;
+    transition: color 0.2s, border-color 0.2s !important;
+    outline: none !important;
+    line-height: 1.4 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    text-decoration: none !important;
+}
+
+.semust-settings .semust-main-tabs .semust-main-tab:hover {
+    color: var(--semust-text) !important;
+    background: rgba(0, 0, 0, 0.02) !important;
+}
+
+.semust-settings .semust-main-tabs .semust-main-tab.semust-main-tab--active {
+    color: var(--semust-accent) !important;
+    border-bottom-color: var(--semust-accent) !important;
+    background: transparent !important;
+}
+
+.semust-main-tab-content {
+    display: none;
+}
+
+.semust-main-tab-content.semust-main-tab-content--active {
+    display: block;
+}
+
+/* Searchable List */
+.semust-searchable-list-header {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.semust-searchable-list-header .semust-search-input {
+    flex: 1;
+    border: 1px solid var(--semust-border) !important;
+    border-radius: 6px !important;
+    padding: 6px 10px !important;
+    font-size: 13px !important;
+    min-width: 0;
+}
+
+.semust-searchable-list-header .button-small {
+    flex-shrink: 0;
+    font-size: 12px !important;
+}
+
+.semust-searchable-list-count {
+    font-size: 12px;
+    color: var(--semust-text-secondary);
+    margin-top: 6px;
+}
+
+.semust-searchable-item.semust-hidden {
+    display: none !important;
+}
+
+/* Progress Bar */
+.semust-progress-wrap {
+    width: 100%;
+    height: 24px;
+    background: var(--semust-background);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--semust-border);
+}
+
+.semust-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--semust-accent), var(--semust-accent-light));
+    border-radius: 12px;
+    transition: width 0.3s ease;
+    min-width: 0;
+}
+
+.semust-progress-text {
+    font-size: 13px;
+    color: var(--semust-text-secondary);
+    margin-top: 8px !important;
+}
+
+/* Live Log */
+.semust-live-log {
+    max-height: 300px;
+    overflow-y: auto;
+    background: #1a1a2e;
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 16px;
+    font-family: "SF Mono", Monaco, "Cascadia Code", monospace;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.semust-log-entry {
+    padding: 2px 8px;
+    border-left: 3px solid transparent;
+    color: #e0e0e0;
+    word-break: break-all;
+}
+
+.semust-log-entry--ok {
+    border-left-color: var(--semust-success);
+}
+
+.semust-log-entry--warn {
+    border-left-color: #f59e0b;
+    color: #fbbf24;
+}
+
+.semust-log-entry .log-url {
+    color: #60a5fa;
+}
+
+.semust-log-entry .log-desc {
+    color: #a5b4fc;
+}
+
+.semust-log-entry .log-source {
+    color: #6ee7b7;
+    font-weight: 600;
+}
+
+/* Tabs */
+.semust-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 2px solid var(--semust-border);
+    margin-bottom: 16px;
+}
+
+.semust-tab {
+    padding: 10px 20px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--semust-text-secondary);
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.semust-tab:hover {
+    color: var(--semust-text);
+}
+
+.semust-tab--active {
+    color: var(--semust-accent);
+    border-bottom-color: var(--semust-accent);
+}
+
+/* Log Table */
+.semust-log-table-wrap {
+    max-height: 400px;
+    overflow-y: auto;
+    border-radius: 8px;
+    border: 1px solid var(--semust-border);
+}
+
+.semust-log-table {
+    font-size: 13px;
+    border: none !important;
+}
+
+.semust-log-table th {
+    background: var(--semust-background) !important;
+    font-weight: 600;
+    color: var(--semust-text);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.semust-log-url {
+    font-family: "SF Mono", Monaco, "Cascadia Code", monospace;
+    font-size: 12px;
+    color: var(--semust-accent);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.semust-log-desc {
+    color: var(--semust-text-secondary);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.semust-log-status {
+    font-size: 16px;
+}
+
+.semust-log-status--ok {
+    color: var(--semust-success);
+}
+
+.semust-log-status--warn {
+    color: #f59e0b;
+}
+
+.semust-source-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(178, 86, 46, 0.1);
+    color: var(--semust-accent);
+}
+
+.semust-source-badge--none {
+    background: var(--semust-background);
+    color: var(--semust-text-secondary);
+}
+
+.semust-log-summary {
+    margin-top: 12px !important;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--semust-text);
+}
+
+/* llms.txt Status */
+.semust-llms-status {
+    margin-bottom: 0;
+}
+
+/* Preview textarea */
+#semust-llms-preview {
+    font-family: "SF Mono", Monaco, "Cascadia Code", monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    background: var(--semust-background);
+    border: 1px solid var(--semust-border);
+    border-radius: 8px;
+    resize: vertical;
+}
+
 /* Responsive */
 @media (max-width: 782px) {
     .semust-card {
@@ -264,4 +638,245 @@
         flex-direction: column;
         align-items: flex-start;
     }
+
+    .semust-checkbox-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .semust-tabs {
+        flex-wrap: wrap;
+    }
+
+    .semust-log-table-wrap {
+        max-height: 300px;
+    }
+
+    .semust-wizard {
+        margin: 20px auto;
+        padding: 0 16px;
+    }
+
+    .semust-wizard-panel {
+        padding: 20px;
+    }
+
+    .semust-wizard-footer {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .semust-wizard-input-group {
+        flex-direction: column;
+    }
+}
+
+/* =========================================================================
+   Setup Wizard
+   ========================================================================= */
+
+.semust-wizard {
+    max-width: 640px;
+    margin: 40px auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Step indicators */
+.semust-wizard-steps {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 32px;
+}
+
+.semust-wizard-step {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--semust-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--semust-text-secondary);
+    transition: background 0.3s, color 0.3s;
+}
+
+.semust-wizard-step.active {
+    background: var(--semust-accent);
+    color: white;
+    box-shadow: 0 0 0 4px rgba(178, 86, 46, 0.15);
+}
+
+.semust-wizard-step.completed {
+    background: var(--semust-success);
+    color: white;
+}
+
+.semust-wizard-step-line {
+    flex: 1;
+    height: 3px;
+    background: var(--semust-border);
+    max-width: 100px;
+    transition: background 0.3s;
+}
+
+.semust-wizard-step-line.completed {
+    background: var(--semust-success);
+}
+
+/* Panels */
+.semust-wizard-panel {
+    background: var(--semust-card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--semust-border);
+    padding: 36px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.semust-wizard-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.semust-wizard-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--semust-text);
+    margin: 12px 0 8px;
+}
+
+.semust-wizard-header h2 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--semust-text);
+    margin: 0 0 8px;
+}
+
+.semust-wizard-header p {
+    color: var(--semust-text-secondary);
+    font-size: 15px;
+    margin: 0;
+}
+
+.semust-wizard-logo {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 8px;
+    background: var(--semust-card-bg);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--semust-border);
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.semust-wizard-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Form elements */
+.semust-wizard-label {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--semust-text);
+    margin-bottom: 8px;
+}
+
+.semust-wizard-input-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.semust-wizard-input-group input[type="text"] {
+    flex: 1;
+    border: 1px solid var(--semust-border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+}
+
+.semust-wizard-input-group input[type="text"]:focus {
+    border-color: var(--semust-accent);
+    box-shadow: 0 0 0 3px rgba(178, 86, 46, 0.1);
+    outline: none;
+}
+
+.semust-wizard-form th {
+    font-weight: 500;
+    color: var(--semust-text);
+}
+
+/* Footer */
+.semust-wizard-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--semust-border);
+}
+
+/* Success state */
+.semust-wizard-success-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--semust-success-bg);
+    color: var(--semust-success);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 700;
+    margin: 0 auto 16px;
+    border: 2px solid #a7f3d0;
+}
+
+.semust-wizard-summary {
+    background: var(--semust-success-bg);
+    border-radius: 10px;
+    padding: 16px 20px;
+    border: 1px solid #a7f3d0;
+}
+
+.semust-wizard-summary div {
+    padding: 6px 0;
+    color: #065f46;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.semust-wizard-links {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--semust-border);
+}
+
+.semust-wizard-links a {
+    color: var(--semust-accent);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.semust-wizard-links a:hover {
+    text-decoration: underline;
+}
+
+/* Hero button */
+.semust-wizard .button-hero {
+    font-size: 16px !important;
+    padding: 12px 32px !important;
+    height: auto !important;
 }

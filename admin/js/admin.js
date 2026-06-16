@@ -200,6 +200,9 @@ document.addEventListener('DOMContentLoaded', function() {
             var batchSize = data.batch_size || 50;
 
             addLogEntry('info', data.message);
+            if (data.warning) {
+                addLogEntry('warn', data.warning);
+            }
             progressText.textContent = '0 / ' + total + ' URLs';
 
             if (total === 0) {

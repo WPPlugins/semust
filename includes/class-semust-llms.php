@@ -114,7 +114,11 @@ class SEMUST_Llms {
         $response = wp_remote_get($home_url, ['timeout' => 15, 'sslverify' => false]);
 
         if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
-            return ['description' => get_bloginfo('description'), 'links' => []];
+            return [
+                'description' => get_bloginfo('description'),
+                'links'       => $this->get_fallback_homepage_links(),
+                'fallback'    => true,
+            ];
         }
 
         $html = wp_remote_retrieve_body($response);
@@ -178,7 +182,57 @@ class SEMUST_Llms {
             }
         }
 
-        return ['description' => $description, 'links' => $links];
+        $fallback = false;
+        if (empty($links)) {
+            $links = $this->get_fallback_homepage_links();
+            $fallback = true;
+        }
+
+        return ['description' => $description, 'links' => $links, 'fallback' => $fallback];
+    }
+
+    /**
+     * Fallback: get homepage links from database when HTTP crawl fails or returns no links
+     */
+    private function get_fallback_homepage_links() {
+        $settings = $this->get_settings();
+        $post_types = $settings['llms_post_types'];
+        $links = [];
+
+        $args = [
+            'post_type'      => $post_types,
+            'post_status'    => 'publish',
+            'has_password'   => false,
+            'posts_per_page' => 30,
+            'orderby'        => 'modified',
+            'order'          => 'DESC',
+            'no_found_rows'  => true,
+            'fields'         => 'ids',
+        ];
+
+        $exclude_cats = $settings['llms_exclude_categories'];
+        if (!empty($exclude_cats)) {
+            $args['category__not_in'] = array_map('absint', $exclude_cats);
+        }
+        $exclude_tags = $settings['llms_exclude_tags'];
+        if (!empty($exclude_tags)) {
+            $args['tag__not_in'] = array_map('absint', $exclude_tags);
+        }
+
+        $query = new \WP_Query($args);
+        if (!is_wp_error($query) && isset($query->posts) && is_array($query->posts)) {
+            foreach ($query->posts as $post_id) {
+                $url = get_permalink($post_id);
+                if (!$url) continue;
+                $links[] = [
+                    'url'   => $url,
+                    'title' => get_the_title($post_id),
+                ];
+            }
+        }
+        wp_reset_postdata();
+
+        return $links;
     }
 
     // =========================================================================
@@ -427,11 +481,17 @@ class SEMUST_Llms {
         $db_count = count(array_filter($urls, function($u) { return ($u['source'] ?? '') === 'database'; }));
         $crawl_count = count($urls) - $db_count;
 
-        wp_send_json_success([
+        $response = [
             'total'      => count($urls),
             'batch_size' => 20, // Smaller batches since crawl entries need HTTP
             'message'    => sprintf('Discovered %d URLs (%d from database, %d to crawl)', count($urls), $db_count, $crawl_count),
-        ]);
+        ];
+
+        if (!empty($homepage['fallback'])) {
+            $response['warning'] = 'Homepage HTTP crawl failed — using database entries for llms.txt links.';
+        }
+
+        wp_send_json_success($response);
     }
 
     public function ajax_process_batch() {

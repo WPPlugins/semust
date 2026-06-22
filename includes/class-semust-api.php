@@ -337,15 +337,6 @@ class SEMUST_Api {
             );
         }
 
-        // Verify user has permission to edit this post
-        if (!current_user_can('edit_post', $post['post_id'])) {
-            return new WP_Error(
-                'semust_forbidden',
-                __('You do not have permission to edit this post', 'semust'),
-                ['status' => 403]
-            );
-        }
-
         $post_data = [
             'ID' => $post['post_id'],
             'post_content' => $content,

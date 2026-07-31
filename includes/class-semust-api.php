@@ -310,16 +310,22 @@ class SEMUST_Api {
         }
 
         // Apply taxonomy and extras
-        $this->apply_post_extras($post_id, $meta);
+        $seo_plugin = $this->apply_post_extras($post_id, $meta);
 
-        return rest_ensure_response([
+        $response = [
             'success' => true,
             'post_id' => $post_id,
             'action'  => 'created',
             'url'     => get_permalink($post_id),
             'featured_media' => $this->media->get_featured_image($post_id),
             'message' => __('Post created successfully', 'semust')
-        ]);
+        ];
+
+        if ($seo_plugin !== null) {
+            $response['seo_plugin'] = $seo_plugin;
+        }
+
+        return rest_ensure_response($response);
     }
 
     /**
@@ -339,8 +345,12 @@ class SEMUST_Api {
 
         $post_data = [
             'ID' => $post['post_id'],
-            'post_content' => $content,
         ];
+
+        // Only update content if provided (allows meta-only updates)
+        if (!empty($content)) {
+            $post_data['post_content'] = $content;
+        }
 
         $allowed_statuses = ['publish', 'draft', 'pending', 'future'];
 
@@ -379,19 +389,25 @@ class SEMUST_Api {
         }
 
         // Apply taxonomy and extras
-        $this->apply_post_extras($post['post_id'], $meta);
+        $seo_plugin = $this->apply_post_extras($post['post_id'], $meta);
 
         // Clear cache
         clean_post_cache($post['post_id']);
 
-        return rest_ensure_response([
+        $response = [
             'success' => true,
             'post_id' => $post['post_id'],
             'action' => 'updated',
             'url' => get_permalink($post['post_id']),
             'featured_media' => $this->media->get_featured_image($post['post_id']),
             'message' => __('Post updated successfully', 'semust')
-        ]);
+        ];
+
+        if ($seo_plugin !== null) {
+            $response['seo_plugin'] = $seo_plugin;
+        }
+
+        return rest_ensure_response($response);
     }
 
     /**
@@ -482,7 +498,7 @@ class SEMUST_Api {
      * Apply categories, tags, featured image, and SEO meta to a post
      */
     private function apply_post_extras($post_id, $meta) {
-        if (empty($meta)) return;
+        if (empty($meta)) return null;
 
         // Categories
         if (!empty($meta['categories']) && is_array($meta['categories'])) {
@@ -506,14 +522,17 @@ class SEMUST_Api {
             }
         }
 
-        // SEO metadata
+        // SEO metadata — returns plugin name or '' if no plugin found
+        $seo_plugin = null;
         if (!empty($meta['seo_title']) || !empty($meta['seo_description'])) {
-            $this->posts->set_seo_meta(
+            $seo_plugin = $this->posts->set_seo_meta(
                 $post_id,
                 $meta['seo_title'] ?? '',
                 $meta['seo_description'] ?? ''
             );
         }
+
+        return $seo_plugin;
     }
 
     private function get_post_args() {

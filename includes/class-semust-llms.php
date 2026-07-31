@@ -431,6 +431,24 @@ class SEMUST_Llms {
                 $desc = get_post_meta($post_id, '_aioseo_description', true);
                 if (!empty($desc)) return ['description' => wp_strip_all_tags($desc), 'desc_source' => 'AIOSEO'];
             }
+            if (defined('SEOPRESS_VERSION')) {
+                $desc = get_post_meta($post_id, '_seopress_titles_desc', true);
+                if (!empty($desc)) return ['description' => wp_strip_all_tags($desc), 'desc_source' => 'SEOPress'];
+            }
+            if (defined('THE_SEO_FRAMEWORK_PRESENT')) {
+                $desc = get_post_meta($post_id, '_genesis_description', true);
+                if (!empty($desc)) return ['description' => wp_strip_all_tags($desc), 'desc_source' => 'TSF'];
+            }
+            if (defined('SLIM_SEO_VER')) {
+                $slim_data = get_post_meta($post_id, 'slim_seo', true);
+                if (is_array($slim_data) && !empty($slim_data['description'])) {
+                    return ['description' => wp_strip_all_tags($slim_data['description']), 'desc_source' => 'SlimSEO'];
+                }
+            }
+            if (class_exists('SmartCrawl\\SmartCrawl')) {
+                $desc = get_post_meta($post_id, '_wds_metadesc', true);
+                if (!empty($desc)) return ['description' => wp_strip_all_tags($desc), 'desc_source' => 'SmartCrawl'];
+            }
 
             if (!empty($post->post_excerpt)) {
                 return ['description' => wp_strip_all_tags($post->post_excerpt), 'desc_source' => 'Excerpt'];

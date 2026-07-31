@@ -143,6 +143,41 @@ class SEMUST_Posts {
             return $result;
         }
 
+        // Check SEOPress
+        if (defined('SEOPRESS_VERSION')) {
+            $result['plugin'] = 'seopress';
+            $result['title'] = get_post_meta($post_id, '_seopress_titles_title', true) ?: '';
+            $result['description'] = get_post_meta($post_id, '_seopress_titles_desc', true) ?: '';
+            return $result;
+        }
+
+        // Check The SEO Framework
+        if (defined('THE_SEO_FRAMEWORK_PRESENT')) {
+            $result['plugin'] = 'the_seo_framework';
+            $result['title'] = get_post_meta($post_id, '_tsf_title_no_blogname', true) ?: '';
+            $result['description'] = get_post_meta($post_id, '_genesis_description', true) ?: '';
+            return $result;
+        }
+
+        // Check Slim SEO
+        if (defined('SLIM_SEO_VER')) {
+            $result['plugin'] = 'slim_seo';
+            $slim_data = get_post_meta($post_id, 'slim_seo', true);
+            if (is_array($slim_data)) {
+                $result['title'] = isset($slim_data['title']) ? $slim_data['title'] : '';
+                $result['description'] = isset($slim_data['description']) ? $slim_data['description'] : '';
+            }
+            return $result;
+        }
+
+        // Check SmartCrawl
+        if (class_exists('SmartCrawl\\SmartCrawl')) {
+            $result['plugin'] = 'smartcrawl';
+            $result['title'] = get_post_meta($post_id, '_wds_title', true) ?: '';
+            $result['description'] = get_post_meta($post_id, '_wds_metadesc', true) ?: '';
+            return $result;
+        }
+
         return $result;
     }
 
@@ -166,6 +201,33 @@ class SEMUST_Posts {
             if ($seo_title) update_post_meta($post_id, '_aioseo_title', sanitize_text_field($seo_title));
             if ($seo_description) update_post_meta($post_id, '_aioseo_description', sanitize_text_field($seo_description));
             return 'aioseo';
+        }
+
+        if (defined('SEOPRESS_VERSION')) {
+            if ($seo_title) update_post_meta($post_id, '_seopress_titles_title', sanitize_text_field($seo_title));
+            if ($seo_description) update_post_meta($post_id, '_seopress_titles_desc', sanitize_text_field($seo_description));
+            return 'seopress';
+        }
+
+        if (defined('THE_SEO_FRAMEWORK_PRESENT')) {
+            if ($seo_title) update_post_meta($post_id, '_tsf_title_no_blogname', sanitize_text_field($seo_title));
+            if ($seo_description) update_post_meta($post_id, '_genesis_description', sanitize_text_field($seo_description));
+            return 'the_seo_framework';
+        }
+
+        if (defined('SLIM_SEO_VER')) {
+            $slim_data = get_post_meta($post_id, 'slim_seo', true);
+            if (!is_array($slim_data)) $slim_data = [];
+            if ($seo_title) $slim_data['title'] = sanitize_text_field($seo_title);
+            if ($seo_description) $slim_data['description'] = sanitize_text_field($seo_description);
+            update_post_meta($post_id, 'slim_seo', $slim_data);
+            return 'slim_seo';
+        }
+
+        if (class_exists('SmartCrawl\\SmartCrawl')) {
+            if ($seo_title) update_post_meta($post_id, '_wds_title', sanitize_text_field($seo_title));
+            if ($seo_description) update_post_meta($post_id, '_wds_metadesc', sanitize_text_field($seo_description));
+            return 'smartcrawl';
         }
 
         return '';

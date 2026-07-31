@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', function() {
      * Main generation flow: discover -> batch process -> finalize
      */
     function generateLlmsTxt() {
-        var btn = document.getElementById('semust-llms-generate-btn');
+        var btn = document.getElementById('semust-llms-generate-btn') || document.getElementById('wizard-generate-btn');
         var progressWrap = document.getElementById('semust-llms-progress');
         var progressBar = document.getElementById('semust-llms-progress-bar');
         var progressText = document.getElementById('semust-llms-progress-text');
@@ -515,7 +515,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         var days = scheduleText.value;
                         var summarySchedule = document.getElementById('wizard-summary-schedule');
                         if (summarySchedule) {
-                            summarySchedule.textContent = '\u2713 Auto-update every ' + days + ' days';
+                            summarySchedule.textContent = '\u2713 ' + semustAdmin.autoUpdateText.replace('%d', days);
                         }
                         wizardGoTo(3);
                     } else {

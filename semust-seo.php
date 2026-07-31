@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEMUST
  * Description: Connect your WordPress site to SEMUST SEO platform
- * Version: 1.5.0
+ * Version: 1.5.1
  * Author: SEMUST
  * Author URI: https://semust.com/hakkimizda
  * License: GPL v2 or later
@@ -14,6 +14,7 @@
  * Tested up to: 6.9
  *
  * Changelog:
+ * 1.5.1 - Fixed API key clearing when saving llms.txt settings, fixed wizard generate button, Turkish translation for auto-update text, added SEOPress/TSF/SlimSEO/SmartCrawl support
  * 1.5.0 - Meta-only updates no longer wipe post content, returns seo_plugin in update response for error handling
  * 1.4.2 - Fixed 403 permission denied on post updates via API
  * 1.4.1 - Fixed llms.txt empty content: added DB-based fallback when homepage HTTP crawl fails
@@ -27,7 +28,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('SEMUST_VERSION', '1.5.0');
+define('SEMUST_VERSION', '1.5.1');
 define('SEMUST_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SEMUST_PLUGIN_URL', plugin_dir_url(__FILE__));
 

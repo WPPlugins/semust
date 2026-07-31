@@ -104,6 +104,11 @@ class SEMUST_Admin {
      * Sanitize API key with nonce verification
      */
     public function sanitize_api_key($value) {
+        // If the API key field wasn't in this form submission (e.g. llms form), preserve existing
+        if (!isset($_POST['semust_api_key'])) {
+            return get_option('semust_api_key', '');
+        }
+
         // Verify nonce for CSRF protection
         if ( ! isset( $_POST['semust_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['semust_nonce'] ) ), 'semust_settings_save' ) ) {
             add_settings_error(
@@ -152,6 +157,7 @@ class SEMUST_Admin {
             'verifyText'        => __('Verify Connection', 'semust'),
             'checkingLlmsText'  => __('Checking for existing llms.txt...', 'semust'),
             'savingText'        => __('Saving...', 'semust'),
+            'autoUpdateText'    => __('Auto-update every %d days', 'semust'),
             'wizardNonce'       => wp_create_nonce('semust_llms_nonce'),
         ]);
     }

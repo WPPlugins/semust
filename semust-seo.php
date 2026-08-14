@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEMUST
  * Description: Connect your WordPress site to SEMUST SEO platform
- * Version: 1.5.1
+ * Version: 1.6.0
  * Author: SEMUST
  * Author URI: https://semust.com/hakkimizda
  * License: GPL v2 or later
@@ -14,6 +14,7 @@
  * Tested up to: 6.9
  *
  * Changelog:
+ * 1.6.0 - Fixed wizard losing the API key on "Skip Setup"; fixed empty API field erasing the stored key; fixed API form resetting all llms.txt settings (separate option groups). Added heading level fixer (/heading-locate, /heading-apply) for content headings only, with byte-level safety gates, read-back verification and automatic rollback; /info now reports capabilities. Requires WP 6.0 for the heading fixer.
  * 1.5.1 - Fixed API key clearing when saving llms.txt settings, fixed wizard generate button, Turkish translation for auto-update text, added SEOPress/TSF/SlimSEO/SmartCrawl support
  * 1.5.0 - Meta-only updates no longer wipe post content, returns seo_plugin in update response for error handling
  * 1.4.2 - Fixed 403 permission denied on post updates via API
@@ -28,7 +29,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('SEMUST_VERSION', '1.5.1');
+define('SEMUST_VERSION', '1.6.0');
 define('SEMUST_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SEMUST_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -37,8 +38,11 @@ spl_autoload_register(function ($class) {
     $prefix = 'SEMUST_';
     if (strpos($class, $prefix) !== 0) return;
 
+    // SEMUST_Heading_Locator -> includes/class-semust-heading-locator.php
+    // Existing single-word classes (Core, Api, Auth, ...) are unaffected.
     $class_name = str_replace($prefix, '', $class);
-    $file = SEMUST_PLUGIN_DIR . 'includes/class-semust-' . strtolower($class_name) . '.php';
+    $slug = str_replace('_', '-', strtolower($class_name));
+    $file = SEMUST_PLUGIN_DIR . 'includes/class-semust-' . $slug . '.php';
 
     if (file_exists($file)) {
         require_once $file;

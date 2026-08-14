@@ -41,3 +41,11 @@ delete_option('semust_llms_cron_status');
 delete_option('semust_llms_working_urls');
 delete_option('semust_llms_working_processed');
 delete_option('semust_wizard_completed');
+
+// Heading fixer audit trail
+delete_option('semust_heading_changes');
+
+// These two were written by the plugin but missing from this list, so they
+// survived uninstall.
+delete_option('semust_webhooks');
+delete_option('semust_llms_homepage_data');

@@ -113,4 +113,28 @@ return [
     'An existing llms.txt file was found on your server.' => 'Sunucunuzda mevcut bir llms.txt dosyası bulundu.',
     'Another plugin is already serving /llms.txt. Consider disabling it to avoid conflicts.' => 'Başka bir eklenti zaten /llms.txt sunuyor. Çakışmaları önlemek için devre dışı bırakmayı düşünün.',
     'No existing llms.txt detected. Ready to create one!' => 'Mevcut llms.txt bulunamadı. Oluşturmaya hazır!',
+
+    // Heading level fixer (1.6.0)
+    'This feature requires a newer WordPress version.' => 'Bu özellik daha yeni bir WordPress sürümü gerektiriyor.',
+    'No post found for this URL' => 'Bu URL için içerik bulunamadı',
+    'Heading level must be between 1 and 6' => 'Başlık seviyesi 1 ile 6 arasında olmalıdır',
+    'This heading is no longer in the page content' => 'Bu başlık artık sayfa içeriğinde bulunmuyor',
+    'The page changed since the preview. Please preview again.' => 'Sayfa önizlemeden bu yana değişti. Lütfen tekrar önizleyin.',
+    'Could not read Elementor data for this page' => 'Bu sayfanın Elementor verisi okunamadı',
+    'The change was refused by a safety check and nothing was written.' => 'Değişiklik bir güvenlik kontrolü tarafından reddedildi, hiçbir şey yazılmadı.',
+    'URL is required' => 'URL zorunludur',
+    'Heading text is required' => 'Başlık metni zorunludur',
+    'URL of the page containing the heading' => 'Başlığın bulunduğu sayfanın URL\'i',
+    'Rendered text of the heading' => 'Başlığın görünen metni',
+    'Current heading level (1-6)' => 'Mevcut başlık seviyesi (1-6)',
+    'Target heading level (1-6)' => 'Hedef başlık seviyesi (1-6)',
+    'Descriptor source returned by heading-locate' => 'heading-locate tarafından dönen kaynak tanımı',
+    'Elementor element id returned by heading-locate' => 'heading-locate tarafından dönen Elementor eleman id\'si',
+    'Settings field returned by heading-locate' => 'heading-locate tarafından dönen ayar alanı',
+
+    // Settings / wizard fixes (1.6.0)
+    'API key saved.' => 'API anahtarı kaydedildi.',
+    'API key removed. This site is no longer connected to SEMUST.' => 'API anahtarı kaldırıldı. Bu site artık SEMUST\'a bağlı değil.',
+    'Leave empty to keep the current key' => 'Mevcut anahtarı korumak için boş bırakın',
+    'Remove the saved API key and disconnect this site' => 'Kayıtlı API anahtarını kaldır ve bu sitenin bağlantısını kes',
 ];

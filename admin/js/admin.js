@@ -440,6 +440,28 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
 
+        // Step 1: "Skip Setup" must not throw away a key the user typed.
+        // Verifying already saves it, so this only covers the case where the
+        // user filled the field and skipped without clicking Verify.
+        var skipBtn = document.getElementById('wizard-skip-btn');
+        if (skipBtn) {
+            skipBtn.addEventListener('click', function(e) {
+                var field = document.getElementById('wizard-api-key');
+                var apiKey = field ? field.value.trim() : '';
+
+                if (!apiKey || apiKeyVerified) {
+                    return; // nothing to lose — follow the link as-is
+                }
+
+                e.preventDefault();
+                var target = skipBtn.getAttribute('href');
+
+                ajaxPost('semust_verify_key', { api_key: apiKey })
+                    .then(function() { window.location.href = target; })
+                    .catch(function() { window.location.href = target; });
+            });
+        }
+
         // Step 1 -> 2: Check llms.txt existence, then advance
         if (nextBtn1) {
             nextBtn1.addEventListener('click', function() {

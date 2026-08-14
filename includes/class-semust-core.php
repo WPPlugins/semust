@@ -10,6 +10,7 @@ class SEMUST_Core {
     public $posts;
     public $media;
     public $llms;
+    public $headings;
     public $admin;
 
     public static function instance() {
@@ -29,7 +30,8 @@ class SEMUST_Core {
         $this->posts = new SEMUST_Posts();
         $this->media = new SEMUST_Media();
         $this->llms = new SEMUST_Llms();
-        $this->api = new SEMUST_Api($this->auth, $this->posts, $this->media);
+        $this->headings = new SEMUST_Headings($this->posts);
+        $this->api = new SEMUST_Api($this->auth, $this->posts, $this->media, $this->headings);
 
         if (is_admin()) {
             $this->admin = new SEMUST_Admin();

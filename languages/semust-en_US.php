@@ -113,4 +113,28 @@ return [
     'An existing llms.txt file was found on your server.' => 'An existing llms.txt file was found on your server.',
     'Another plugin is already serving /llms.txt. Consider disabling it to avoid conflicts.' => 'Another plugin is already serving /llms.txt. Consider disabling it to avoid conflicts.',
     'No existing llms.txt detected. Ready to create one!' => 'No existing llms.txt detected. Ready to create one!',
+
+    // Heading level fixer (1.6.0)
+    'This feature requires a newer WordPress version.' => 'This feature requires a newer WordPress version.',
+    'No post found for this URL' => 'No post found for this URL',
+    'Heading level must be between 1 and 6' => 'Heading level must be between 1 and 6',
+    'This heading is no longer in the page content' => 'This heading is no longer in the page content',
+    'The page changed since the preview. Please preview again.' => 'The page changed since the preview. Please preview again.',
+    'Could not read Elementor data for this page' => 'Could not read Elementor data for this page',
+    'The change was refused by a safety check and nothing was written.' => 'The change was refused by a safety check and nothing was written.',
+    'URL is required' => 'URL is required',
+    'Heading text is required' => 'Heading text is required',
+    'URL of the page containing the heading' => 'URL of the page containing the heading',
+    'Rendered text of the heading' => 'Rendered text of the heading',
+    'Current heading level (1-6)' => 'Current heading level (1-6)',
+    'Target heading level (1-6)' => 'Target heading level (1-6)',
+    'Descriptor source returned by heading-locate' => 'Descriptor source returned by heading-locate',
+    'Elementor element id returned by heading-locate' => 'Elementor element id returned by heading-locate',
+    'Settings field returned by heading-locate' => 'Settings field returned by heading-locate',
+
+    // Settings / wizard fixes (1.6.0)
+    'API key saved.' => 'API key saved.',
+    'API key removed. This site is no longer connected to SEMUST.' => 'API key removed. This site is no longer connected to SEMUST.',
+    'Leave empty to keep the current key' => 'Leave empty to keep the current key',
+    'Remove the saved API key and disconnect this site' => 'Remove the saved API key and disconnect this site',
 ];

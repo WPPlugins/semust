@@ -8,11 +8,13 @@ class SEMUST_Api {
     private $auth;
     private $posts;
     private $media;
+    private $headings;
 
-    public function __construct(SEMUST_Auth $auth, SEMUST_Posts $posts, SEMUST_Media $media) {
+    public function __construct(SEMUST_Auth $auth, SEMUST_Posts $posts, SEMUST_Media $media, SEMUST_Headings $headings = null) {
         $this->auth = $auth;
         $this->posts = $posts;
         $this->media = $media;
+        $this->headings = $headings instanceof SEMUST_Headings ? $headings : new SEMUST_Headings($posts);
     }
 
     /**
@@ -40,6 +42,26 @@ class SEMUST_Api {
             'methods' => WP_REST_Server::READABLE,
             'callback' => [$this, 'get_info'],
             'permission_callback' => [$this->auth, 'verify_request']
+        ]);
+
+        // POST /heading-locate - Find a heading in page content (read only)
+        //
+        // Registered even on unsupported installs on purpose: an unregistered
+        // route would 404, which cannot be told apart from "plugin too old".
+        // The handler returns a typed 501 instead, naming what to upgrade.
+        register_rest_route(self::NAMESPACE, '/heading-locate', [
+            'methods' => WP_REST_Server::CREATABLE,
+            'callback' => [$this->headings, 'locate'],
+            'permission_callback' => [$this->auth, 'verify_request'],
+            'args' => $this->heading_locate_args()
+        ]);
+
+        // POST /heading-apply - Change one heading level
+        register_rest_route(self::NAMESPACE, '/heading-apply', [
+            'methods' => WP_REST_Server::CREATABLE,
+            'callback' => [$this->headings, 'apply'],
+            'permission_callback' => [$this->auth, 'verify_request'],
+            'args' => $this->heading_apply_args()
         ]);
 
         // GET /list-posts - List posts
@@ -423,7 +445,12 @@ class SEMUST_Api {
                 'wordpress_version' => get_bloginfo('version'),
                 'php_version' => phpversion(),
                 'timezone' => wp_timezone_string(),
-                'locale' => get_locale()
+                'locale' => get_locale(),
+                'elementor_active' => defined('ELEMENTOR_VERSION'),
+                'elementor_version' => defined('ELEMENTOR_VERSION') ? ELEMENTOR_VERSION : null,
+                // Feature gate. The backend checks capabilities rather than
+                // parsing version strings, so the rules can change in one place.
+                'capabilities' => SEMUST_Headings::capabilities()
             ]
         ]);
     }
@@ -533,6 +560,64 @@ class SEMUST_Api {
         }
 
         return $seo_plugin;
+    }
+
+    /**
+     * Args for /heading-locate.
+     *
+     * Note there is no array form and no batch parameter anywhere: one heading
+     * per call is a product constraint, enforced at the API surface.
+     */
+    private function heading_locate_args() {
+        return [
+            'url' => [
+                'required' => true,
+                'type' => 'string',
+                'sanitize_callback' => 'esc_url_raw',
+                'description' => __('URL of the page containing the heading', 'semust')
+            ],
+            'text' => [
+                'required' => true,
+                'type' => 'string',
+                'description' => __('Rendered text of the heading', 'semust')
+            ],
+            'current_level' => [
+                'required' => true,
+                'type' => 'integer',
+                'sanitize_callback' => 'absint',
+                'description' => __('Current heading level (1-6)', 'semust')
+            ]
+        ];
+    }
+
+    /** Args for /heading-apply — locate args plus the approved descriptor. */
+    private function heading_apply_args() {
+        return array_merge($this->heading_locate_args(), [
+            'new_level' => [
+                'required' => true,
+                'type' => 'integer',
+                'sanitize_callback' => 'absint',
+                'description' => __('Target heading level (1-6)', 'semust')
+            ],
+            'source' => [
+                'required' => false,
+                'type' => 'string',
+                'sanitize_callback' => 'sanitize_text_field',
+                'description' => __('Descriptor source returned by heading-locate', 'semust')
+            ],
+            'element_id' => [
+                'required' => false,
+                'type' => 'string',
+                'sanitize_callback' => 'sanitize_text_field',
+                'description' => __('Elementor element id returned by heading-locate', 'semust')
+            ],
+            'field' => [
+                'required' => false,
+                'type' => 'string',
+                'sanitize_callback' => 'sanitize_text_field',
+                'description' => __('Settings field returned by heading-locate', 'semust')
+            ]
+        ]);
     }
 
     private function get_post_args() {

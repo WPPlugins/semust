@@ -125,7 +125,7 @@ h1.semust-page-title{font-size:0!important;line-height:0!important;height:0!impo
             <h2><?php esc_html_e('API Configuration', 'semust'); ?></h2>
             <form method="post" action="options.php">
                 <?php
-                settings_fields('semust_settings');
+                settings_fields(SEMUST_Admin::API_GROUP);
                 wp_nonce_field('semust_settings_save', 'semust_nonce');
                 ?>
                 <table class="form-table">
@@ -135,12 +135,21 @@ h1.semust-page-title{font-size:0!important;line-height:0!important;height:0!impo
                         </th>
                         <td>
                             <div class="semust-api-key-group">
+                                <?php
+                                // Deliberately NOT pre-filled with the stored key. Rendering the
+                                // secret into the page let a password manager overwrite or clear
+                                // the field and silently wipe the key on save. An empty submit now
+                                // means "leave unchanged"; the masked value below shows what is
+                                // stored, and removal has its own explicit checkbox.
+                                ?>
                                 <input type="password"
                                        id="semust_api_key"
                                        name="semust_api_key"
-                                       value="<?php echo esc_attr($semust_api_key); ?>"
+                                       value=""
                                        class="regular-text"
-                                       placeholder="sk_live_..."
+                                       placeholder="<?php echo $semust_is_configured
+                                           ? esc_attr__('Leave empty to keep the current key', 'semust')
+                                           : 'sk_live_...'; ?>"
                                        autocomplete="off">
                                 <button type="button" id="semust_toggle_key" class="button button-secondary semust-toggle-btn">
                                     <?php esc_html_e('Show', 'semust'); ?>
@@ -154,6 +163,12 @@ h1.semust-page-title{font-size:0!important;line-height:0!important;height:0!impo
                                         ['code' => []]
                                     );
                                     ?>
+                                </p>
+                                <p class="description">
+                                    <label>
+                                        <input type="checkbox" name="semust_remove_api_key" value="1">
+                                        <?php esc_html_e('Remove the saved API key and disconnect this site', 'semust'); ?>
+                                    </label>
                                 </p>
                             <?php endif; ?>
                             <p class="description">
@@ -222,7 +237,7 @@ h1.semust-page-title{font-size:0!important;line-height:0!important;height:0!impo
             <p><?php esc_html_e('Generate an llms.txt file that helps AI models understand your site content.', 'semust'); ?></p>
 
             <form method="post" action="options.php" id="semust-llms-form">
-                <?php settings_fields('semust_settings'); ?>
+                <?php settings_fields(SEMUST_Admin::LLMS_GROUP); ?>
                 <?php wp_nonce_field('semust_settings_save', 'semust_nonce'); ?>
 
                 <table class="form-table">

@@ -55,7 +55,13 @@ $site_description = get_bloginfo('description');
             </div>
 
             <div class="semust-wizard-footer">
-                <a href="<?php echo esc_url(admin_url('options-general.php?page=semust')); ?>" class="button">
+                <?php
+                // Skipping must never lose a key the user already typed. JS saves
+                // it first when the field is filled but not yet verified; without
+                // JS this stays a plain link and simply navigates away.
+                ?>
+                <a href="<?php echo esc_url(admin_url('options-general.php?page=semust')); ?>"
+                   id="wizard-skip-btn" class="button">
                     <?php esc_html_e('Skip Setup', 'semust'); ?>
                 </a>
                 <button type="button" id="wizard-next-1" class="button button-primary" disabled>

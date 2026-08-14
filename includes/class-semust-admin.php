@@ -35,14 +35,23 @@ class SEMUST_Admin {
         );
     }
 
+    /** Option groups. Kept as constants so the views cannot drift from here. */
+    const API_GROUP = 'semust_api_group';
+    const LLMS_GROUP = 'semust_llms_group';
+
     public function register_settings() {
-        register_setting('semust_settings', 'semust_api_key', [
+        // Each form gets its OWN option group. WordPress writes every option
+        // registered in a submitted group — passing null for the ones the form
+        // did not contain — so while both options shared one group, saving
+        // either form silently reset the other one. Separate groups remove that
+        // whole class of bug at the source.
+        register_setting(self::API_GROUP, 'semust_api_key', [
             'type' => 'string',
             'sanitize_callback' => [$this, 'sanitize_api_key'],
             'default' => ''
         ]);
 
-        register_setting('semust_settings', 'semust_settings', [
+        register_setting(self::LLMS_GROUP, 'semust_settings', [
             'type' => 'array',
             'sanitize_callback' => [$this, 'sanitize_llms_settings'],
         ]);
@@ -52,44 +61,38 @@ class SEMUST_Admin {
      * Sanitize llms.txt settings
      */
     public function sanitize_llms_settings($input) {
+        $current = get_option('semust_settings', []);
+        if (!is_array($current)) {
+            $current = [];
+        }
+
+        $mode = SEMUST_Settings_Resolver::write_mode(
+            $this->submitted_option_group(),
+            self::LLMS_GROUP,
+            isset($_POST['semust_settings'])
+        );
+
+        // Programmatic update_option() — the wizard writes a fully-built array
+        // here. Same trap as the API key: form rules would discard it.
+        if ($mode === SEMUST_Settings_Resolver::WRITE_PROGRAMMATIC) {
+            return is_array($input) ? $input : $current;
+        }
+
+        // Another form's submit. Without this, saving the API form reset every
+        // llms.txt option and cleared the scheduled regeneration.
+        if ($mode === SEMUST_Settings_Resolver::WRITE_FOREIGN_FORM) {
+            return $current;
+        }
+
         if (!isset($_POST['semust_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['semust_nonce'])), 'semust_settings_save')) {
             add_settings_error('semust_settings', 'invalid_nonce', __('Security check failed. Please try again.', 'semust'), 'error');
-            return get_option('semust_settings', []);
+            return $current;
         }
 
-        $current = get_option('semust_settings', []);
         $public_types = array_keys(get_post_types(['public' => true], 'names'));
+        $sanitized = SEMUST_Settings_Resolver::resolve_llms_settings($input, $current, $public_types);
 
-        $sanitized = $current;
-        $sanitized['llms_enabled'] = !empty($input['llms_enabled']);
-
-        // Post types — validate against whitelist
-        $raw_types = isset($input['llms_post_types']) && is_array($input['llms_post_types']) ? $input['llms_post_types'] : [];
-        $sanitized['llms_post_types'] = array_values(array_intersect($raw_types, $public_types));
-        if (empty($sanitized['llms_post_types'])) {
-            $sanitized['llms_post_types'] = ['post', 'page'];
-        }
-
-        // Exclude categories/tags
-        $sanitized['llms_exclude_categories'] = isset($input['llms_exclude_categories']) && is_array($input['llms_exclude_categories'])
-            ? array_map('absint', $input['llms_exclude_categories'])
-            : [];
-        $sanitized['llms_exclude_tags'] = isset($input['llms_exclude_tags']) && is_array($input['llms_exclude_tags'])
-            ? array_map('absint', $input['llms_exclude_tags'])
-            : [];
-
-        // Max entries (10–5000)
-        $sanitized['llms_max_entries'] = isset($input['llms_max_entries'])
-            ? max(10, min(5000, absint($input['llms_max_entries'])))
-            : 500;
-
-        // Schedule (1, 3, or 7 days)
-        $schedule = isset($input['llms_schedule']) ? absint($input['llms_schedule']) : 3;
-        $sanitized['llms_schedule'] = in_array($schedule, [1, 3, 7], true) ? $schedule : 3;
-
-        // Reschedule cron if schedule changed
-        $old_schedule = $current['llms_schedule'] ?? 3;
-        if ($sanitized['llms_schedule'] !== $old_schedule || $sanitized['llms_enabled'] !== ($current['llms_enabled'] ?? false)) {
+        if (SEMUST_Settings_Resolver::schedule_changed($current, $sanitized)) {
             wp_clear_scheduled_hook('semust_llms_scheduled_regenerate');
             if ($sanitized['llms_enabled']) {
                 $interval = $sanitized['llms_schedule'] * DAY_IN_SECONDS;
@@ -103,10 +106,34 @@ class SEMUST_Admin {
     /**
      * Sanitize API key with nonce verification
      */
+    /**
+     * Read $_POST['option_page'] — settings_fields() writes it, options.php reads it.
+     * Empty for anything that is not a Settings API form submission.
+     */
+    private function submitted_option_group() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- routing only; each branch does its own nonce check
+        return isset($_POST['option_page']) ? sanitize_text_field(wp_unslash($_POST['option_page'])) : '';
+    }
+
     public function sanitize_api_key($value) {
-        // If the API key field wasn't in this form submission (e.g. llms form), preserve existing
-        if (!isset($_POST['semust_api_key'])) {
-            return get_option('semust_api_key', '');
+        $stored = get_option('semust_api_key', '');
+
+        $mode = SEMUST_Settings_Resolver::write_mode(
+            $this->submitted_option_group(),
+            self::API_GROUP,
+            isset($_POST['semust_api_key'])
+        );
+
+        // A plain update_option() call — e.g. the wizard saving a verified key
+        // over AJAX. WordPress routes those through this callback too, so the
+        // form rules below must not apply or the value gets thrown away.
+        if ($mode === SEMUST_Settings_Resolver::WRITE_PROGRAMMATIC) {
+            return sanitize_text_field($value);
+        }
+
+        // Some other settings form was submitted — never touch the key.
+        if ($mode === SEMUST_Settings_Resolver::WRITE_FOREIGN_FORM) {
+            return $stored;
         }
 
         // Verify nonce for CSRF protection
@@ -117,10 +144,25 @@ class SEMUST_Admin {
                 __('Security check failed. Please try again.', 'semust'),
                 'error'
             );
-            return get_option('semust_api_key', '');
+            return $stored;
         }
 
-        return sanitize_text_field($value);
+        // An empty field means "unchanged", never "delete". The input is a
+        // password field, so a password manager clearing it must not silently
+        // disconnect the site. Removal requires the explicit checkbox.
+        $remove = !empty($_POST['semust_remove_api_key']);
+        $resolved = SEMUST_Settings_Resolver::resolve_api_key(sanitize_text_field($value), $stored, $remove);
+
+        if ($remove && $stored !== '') {
+            add_settings_error(
+                'semust_api_key',
+                'key_removed',
+                __('API key removed. This site is no longer connected to SEMUST.', 'semust'),
+                'updated'
+            );
+        }
+
+        return $resolved;
     }
 
     public function enqueue_assets($hook) {
@@ -194,9 +236,19 @@ class SEMUST_Admin {
             wp_send_json_error(['message' => __('Invalid API key. Please check and try again.', 'semust')]);
         }
 
+        // Persist immediately. The wizard's "Skip Setup" button is a plain link
+        // that runs no code, and the only other save sits behind step 2, so a
+        // user who verified and then skipped used to lose the key entirely.
+        // Saving here makes skipping harmless by construction.
+        update_option('semust_api_key', $api_key);
+
+        // This endpoint only checks the format — it does not contact SEMUST, so
+        // it must not claim the connection was verified. The real connection
+        // test lives in the SEMUST dashboard, which calls /info on this site.
         wp_send_json_success([
             'valid'   => true,
-            'message' => __('Connection verified!', 'semust'),
+            'saved'   => true,
+            'message' => __('API key saved.', 'semust'),
         ]);
     }
 

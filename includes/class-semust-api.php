@@ -9,12 +9,14 @@ class SEMUST_Api {
     private $posts;
     private $media;
     private $headings;
+    private $links;
 
-    public function __construct(SEMUST_Auth $auth, SEMUST_Posts $posts, SEMUST_Media $media, SEMUST_Headings $headings = null) {
+    public function __construct(SEMUST_Auth $auth, SEMUST_Posts $posts, SEMUST_Media $media, ?SEMUST_Headings $headings = null, ?SEMUST_Links $links = null) {
         $this->auth = $auth;
         $this->posts = $posts;
         $this->media = $media;
         $this->headings = $headings instanceof SEMUST_Headings ? $headings : new SEMUST_Headings($posts);
+        $this->links = $links instanceof SEMUST_Links ? $links : new SEMUST_Links($posts);
     }
 
     /**
@@ -62,6 +64,31 @@ class SEMUST_Api {
             'callback' => [$this->headings, 'apply'],
             'permission_callback' => [$this->auth, 'verify_request'],
             'args' => $this->heading_apply_args()
+        ]);
+
+        // POST /link-locate, /link-apply, /link-undo - one internal link per call.
+        //
+        // Replace the old "rewrite post_content via /update-post" flow, which
+        // never showed on Elementor pages. Registered unconditionally, like the
+        // heading routes, so "plugin too old" (404) stays distinguishable from
+        // "WordPress too old" (501).
+        register_rest_route(self::NAMESPACE, '/link-locate', [
+            'methods' => WP_REST_Server::CREATABLE,
+            'callback' => [$this->links, 'locate'],
+            'permission_callback' => [$this->auth, 'verify_request'],
+            'args' => $this->link_args()
+        ]);
+        register_rest_route(self::NAMESPACE, '/link-apply', [
+            'methods' => WP_REST_Server::CREATABLE,
+            'callback' => [$this->links, 'apply'],
+            'permission_callback' => [$this->auth, 'verify_request'],
+            'args' => $this->link_args()
+        ]);
+        register_rest_route(self::NAMESPACE, '/link-undo', [
+            'methods' => WP_REST_Server::CREATABLE,
+            'callback' => [$this->links, 'undo'],
+            'permission_callback' => [$this->auth, 'verify_request'],
+            'args' => $this->link_undo_args()
         ]);
 
         // GET /list-posts - List posts
@@ -450,7 +477,7 @@ class SEMUST_Api {
                 'elementor_version' => defined('ELEMENTOR_VERSION') ? ELEMENTOR_VERSION : null,
                 // Feature gate. The backend checks capabilities rather than
                 // parsing version strings, so the rules can change in one place.
-                'capabilities' => SEMUST_Headings::capabilities()
+                'capabilities' => array_merge(SEMUST_Headings::capabilities(), SEMUST_Links::capabilities())
             ]
         ]);
     }
@@ -618,6 +645,64 @@ class SEMUST_Api {
                 'description' => __('Settings field returned by heading-locate', 'semust')
             ]
         ]);
+    }
+
+    /** Args for /link-locate and /link-apply. One link per call; there is no batch form. */
+    private function link_args() {
+        return [
+            'url' => [
+                'required' => true,
+                'type' => 'string',
+                'sanitize_callback' => 'esc_url_raw',
+                'description' => __('URL of the page that gets the link', 'semust')
+            ],
+            'target_url' => [
+                'required' => true,
+                'type' => 'string',
+                'sanitize_callback' => 'esc_url_raw',
+                'description' => __('Page on this site the link points to', 'semust')
+            ],
+            'paragraph_text' => [
+                'required' => true,
+                'type' => 'string',
+                'description' => __('Rendered text of the paragraph that holds the anchor', 'semust')
+            ],
+            'anchor_text' => [
+                'required' => true,
+                'type' => 'string',
+                'description' => __('Text to turn into the link', 'semust')
+            ],
+            'source' => [
+                'required' => false,
+                'type' => 'string',
+                'sanitize_callback' => 'sanitize_text_field',
+                'description' => __('Descriptor source returned by link-locate', 'semust')
+            ]
+        ];
+    }
+
+    /** Args for /link-undo. */
+    private function link_undo_args() {
+        return [
+            'url' => [
+                'required' => true,
+                'type' => 'string',
+                'sanitize_callback' => 'esc_url_raw',
+                'description' => __('URL of the page that has the link', 'semust')
+            ],
+            'target_url' => [
+                'required' => false,
+                'type' => 'string',
+                'sanitize_callback' => 'esc_url_raw',
+                'description' => __('Target of the link to remove (newest SEMUST link to it)', 'semust')
+            ],
+            'change_id' => [
+                'required' => false,
+                'type' => 'string',
+                'sanitize_callback' => 'sanitize_text_field',
+                'description' => __('change_id returned by link-apply', 'semust')
+            ]
+        ];
     }
 
     private function get_post_args() {

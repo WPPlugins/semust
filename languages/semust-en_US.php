@@ -76,6 +76,7 @@ return [
     'Finalizing...' => 'Finalizing...',
     'llms.txt generated successfully!' => 'llms.txt generated successfully!',
     'Generation failed. Please try again.' => 'Generation failed. Please try again.',
+    'An llms.txt generation is already running. It will finish shortly; you can start a new one in a few minutes.' => 'An llms.txt generation is already running. It will finish shortly; you can start a new one in a few minutes.',
     'Last auto-update failed: %s — %s' => 'Last auto-update failed: %s — %s',
     'Last auto-update: %s — %s' => 'Last auto-update: %s — %s',
     'llms.txt is auto-generated from your homepage. llms-full.txt includes all pages from your database + crawled pages.' => 'llms.txt is auto-generated from your homepage. llms-full.txt includes all pages from your database + crawled pages.',

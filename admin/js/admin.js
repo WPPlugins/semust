@@ -189,9 +189,23 @@ document.addEventListener('DOMContentLoaded', function() {
 
         function onError(err) {
             var msg = err && err.message ? err.message : String(err || 'Unknown error');
+
+            // Another run holds the lock: not a failure, and releasing the lock
+            // here would break that run. Show the server's message as-is.
+            if (err && err.code === 'semust_llms_in_progress') {
+                progressText.textContent = msg;
+                addLogEntry('info', msg);
+                onComplete();
+                return;
+            }
+
             progressText.textContent = semustAdmin.errorText;
             addLogEntry('warn', semustAdmin.errorText + ': ' + msg);
             onComplete();
+
+            // Release this run's lock so "try again" works immediately instead of
+            // hitting "already in progress" for the next 3 minutes.
+            ajaxPost('semust_llms_cancel', {}).catch(function() {});
         }
 
         // Step 1: Discover URLs
@@ -258,11 +272,14 @@ document.addEventListener('DOMContentLoaded', function() {
             return Promise.resolve();
         }
 
-        var btn = document.getElementById('semust-llms-generate-btn');
+        // The setup wizard renders wizard-generate-btn instead of the settings-page button.
+        var btn = document.getElementById('semust-llms-generate-btn') || document.getElementById('wizard-generate-btn');
         var progressBar = document.getElementById('semust-llms-progress-bar');
         var progressText = document.getElementById('semust-llms-progress-text');
 
-        btn.textContent = semustAdmin.processingText;
+        if (btn) {
+            btn.textContent = semustAdmin.processingText;
+        }
 
         return ajaxPost('semust_llms_process_batch', {
             offset: offset,
@@ -351,7 +368,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (json && json.data) {
                     msg = typeof json.data === 'string' ? json.data : (json.data.message || msg);
                 }
-                throw new Error(msg);
+                var error = new Error(msg);
+                error.code = json && json.data && json.data.code;
+                throw error;
             })
             .catch(function(err) {
                 if (timeoutId) clearTimeout(timeoutId);

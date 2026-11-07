@@ -76,6 +76,7 @@ return [
     'Finalizing...' => 'Tamamlanıyor...',
     'llms.txt generated successfully!' => 'llms.txt başarıyla oluşturuldu!',
     'Generation failed. Please try again.' => 'Oluşturma başarısız. Lütfen tekrar deneyin.',
+    'An llms.txt generation is already running. It will finish shortly; you can start a new one in a few minutes.' => 'Şu anda devam eden bir llms.txt oluşturma işlemi var. Birkaç dakika içinde tamamlanacak; ardından yeni bir oluşturma başlatabilirsiniz.',
     'Last auto-update failed: %s — %s' => 'Son otomatik güncelleme başarısız: %s — %s',
     'Last auto-update: %s — %s' => 'Son otomatik güncelleme: %s — %s',
     'llms.txt is auto-generated from your homepage. llms-full.txt includes all pages from your database + crawled pages.' => 'llms.txt ana sayfanızdan otomatik oluşturulur. llms-full.txt veritabanınızdaki tüm sayfaları ve taranan sayfaları içerir.',

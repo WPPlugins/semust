@@ -477,7 +477,10 @@ class SEMUST_Llms {
         if (!current_user_can('manage_options')) wp_send_json_error(['message' => 'Unauthorized'], 403);
 
         if (get_transient('semust_llms_generating')) {
-            wp_send_json_error(['message' => 'Generation already in progress. Cancel first or wait a few minutes.']);
+            wp_send_json_error([
+                'code'    => 'semust_llms_in_progress',
+                'message' => __('An llms.txt generation is already running. It will finish shortly; you can start a new one in a few minutes.', 'semust'),
+            ]);
         }
         set_transient('semust_llms_generating', true, 3 * MINUTE_IN_SECONDS);
 

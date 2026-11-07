@@ -3,7 +3,7 @@ Contributors: semust
 Tags: seo, internal linking, content optimization, ai content, seo tools
 Requires at least: 5.0
 Tested up to: 6.9
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -84,6 +84,11 @@ For more details about SEMUST capabilities, visit [semust.com](https://semust.co
 For support and questions, please visit [semust.com](https://semust.com) or contact us through the SEMUST dashboard.
 
 == Changelog ==
+
+= 1.7.0 =
+* Internal link suggestions now work on Elementor pages (previously the link was written where Elementor does not read it).
+* Only the link tags are added; the change is read back, rolled back on any mismatch, and can be undone from SEMUST.
+* Fixed: llms.txt generation from the setup wizard failing with "Cannot set properties of null"; clearer message when a generation is already running.
 
 = 1.6.0 =
 * Fixed: the setup wizard never stored the API key. The settings sanitizer also ran for saves made outside a settings form and threw those values away, so neither "Verify" nor "Save & Continue" nor "Skip Setup" persisted anything. Verifying now saves the key immediately, and skipping saves whatever was typed.

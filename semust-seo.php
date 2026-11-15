@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEMUST
  * Description: Connect your WordPress site to SEMUST SEO platform
- * Version: 1.7.0
+ * Version: 1.7.1
  * Author: SEMUST
  * Author URI: https://semust.com/hakkimizda
  * License: GPL v2 or later
@@ -14,6 +14,7 @@
  * Tested up to: 6.9
  *
  * Changelog:
+ * 1.7.1 - Setup text: the key is now found in SEMUST under the project's Settings → Integrations → WordPress (new accounts get a key per project; older accounts see their existing key there too). Text only, no code change.
  * 1.7.0 - Internal links now apply to Elementor pages: new /link-locate, /link-apply, /link-undo add only <a href> around the anchor in the content that actually renders (_elementor_data on Elementor pages, post_content otherwise), with read-back verification, automatic rollback, an undo record per link, and page-cache purge. Elementor pages keep their modified date. /info reports the internal_link capability.
  * 1.6.1 - Fixed llms.txt generation failing from the setup wizard ("Cannot set properties of null"); clearer message when a generation is already running
  * 1.6.0 - Fixed wizard losing the API key on "Skip Setup"; fixed empty API field erasing the stored key; fixed API form resetting all llms.txt settings (separate option groups). Added heading level fixer (/heading-locate, /heading-apply) for content headings only, with byte-level safety gates, read-back verification and automatic rollback; /info now reports capabilities. Requires WP 6.0 for the heading fixer.
@@ -31,7 +32,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('SEMUST_VERSION', '1.7.0');
+define('SEMUST_VERSION', '1.7.1');
 define('SEMUST_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SEMUST_PLUGIN_URL', plugin_dir_url(__FILE__));
 

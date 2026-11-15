@@ -25,7 +25,7 @@ return [
     'Your WordPress site is now connected to SEMUST. You can test the connection from your SEMUST dashboard and start using internal link suggestions.' => 'Your WordPress site is now connected to SEMUST. You can test the connection from your SEMUST dashboard and start using internal link suggestions.',
     'Invalid API key' => 'Invalid API key',
     'Unauthorized access' => 'Unauthorized access',
-    'Find your API key in your %1$sSEMUST Account Settings%2$s under Profile' => 'Find your API key in your %1$sSEMUST Account Settings%2$s under Profile',
+    'Find your key in %1$sSEMUST%2$s: open your project, then Settings → Integrations → WordPress' => 'Find your key in %1$sSEMUST%2$s: open your project, then Settings → Integrations → WordPress',
     'Plugin version: %s' => 'Plugin version: %s',
     'Show' => 'Show',
     'Hide' => 'Hide',

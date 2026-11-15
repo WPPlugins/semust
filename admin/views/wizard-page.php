@@ -44,8 +44,8 @@ $site_description = get_bloginfo('description');
                     <?php
                     echo wp_kses(
                         sprintf(
-                            __('Find your API key in your %1$sSEMUST Account Settings%2$s under Profile', 'semust'),
-                            '<a href="https://app.semust.com/settings" target="_blank">',
+                            __('Find your key in %1$sSEMUST%2$s: open your project, then Settings → Integrations → WordPress', 'semust'),
+                            '<a href="https://app.semust.com/projects" target="_blank">',
                             '</a>'
                         ),
                         ['a' => ['href' => [], 'target' => []]]

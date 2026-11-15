@@ -25,7 +25,7 @@ return [
     'Your WordPress site is now connected to SEMUST. You can test the connection from your SEMUST dashboard and start using internal link suggestions.' => 'WordPress siteniz artık SEMUST\'a bağlı. SEMUST panelinizden bağlantıyı test edebilir ve iç link önerilerini kullanmaya başlayabilirsiniz.',
     'Invalid API key' => 'Geçersiz API anahtarı',
     'Unauthorized access' => 'Yetkisiz erişim',
-    'Find your API key in your %1$sSEMUST Account Settings%2$s under Profile' => 'API anahtarınızı %1$sSEMUST Hesap Ayarları%2$s sayfasındaki Profil bölümünde bulabilirsiniz',
+    'Find your key in %1$sSEMUST%2$s: open your project, then Settings → Integrations → WordPress' => 'Anahtarınızı %1$sSEMUST%2$s içinde bulabilirsiniz: projenizi açın, ardından Ayarlar → Entegrasyonlar → WordPress',
     'Plugin version: %s' => 'Eklenti sürümü: %s',
     'Show' => 'Göster',
     'Hide' => 'Gizle',

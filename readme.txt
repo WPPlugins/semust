@@ -3,7 +3,7 @@ Contributors: semust
 Tags: seo, internal linking, content optimization, ai content, seo tools
 Requires at least: 5.0
 Tested up to: 6.9
-Stable tag: 1.7.0
+Stable tag: 1.7.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -84,6 +84,9 @@ For more details about SEMUST capabilities, visit [semust.com](https://semust.co
 For support and questions, please visit [semust.com](https://semust.com) or contact us through the SEMUST dashboard.
 
 == Changelog ==
+
+= 1.7.1 =
+* Setup: the key is now found in SEMUST under your project's Settings → Integrations → WordPress. New SEMUST accounts get a key per project there; older accounts see their existing key in the same place.
 
 = 1.7.0 =
 * Internal link suggestions now work on Elementor pages (previously the link was written where Elementor does not read it).

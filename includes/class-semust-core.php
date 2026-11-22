@@ -40,6 +40,12 @@ class SEMUST_Core {
 
     private function init_hooks() {
         add_action('rest_api_init', [$this->api, 'register_routes']);
+        // 1.8: the change journal (/resolve, /change-apply, /change-undo, /changes, both
+        // namespaces), Sera mode and one-click connect.
+        add_action('rest_api_init', ['SEMUST_Changes', 'register_routes']);
+        add_action('rest_api_init', ['SEMUST_Connect', 'register_routes']);
+        SEMUST_Connect::init();
+        SEMUST_SEO_Plugins::init();
 
         // Webhook hooks — fire on post changes
         add_action('save_post', [$this, 'on_post_saved'], 20, 3);
@@ -103,7 +109,7 @@ class SEMUST_Core {
         $webhooks = get_option('semust_webhooks', []);
         if (empty($webhooks) || !is_array($webhooks)) return;
 
-        $api_key = get_option('semust_api_key', '');
+        $api_key = $this->auth->webhook_secret();
 
         foreach ($webhooks as $webhook) {
             if (empty($webhook['callback_url'])) continue;

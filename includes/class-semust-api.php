@@ -297,6 +297,10 @@ class SEMUST_Api {
                 'date'            => isset($meta['date']) ? sanitize_text_field($meta['date']) : null,
                 'seo_title'       => isset($meta['seo_title']) ? sanitize_text_field($meta['seo_title']) : null,
                 'seo_description' => isset($meta['seo_description']) ? sanitize_text_field($meta['seo_description']) : null,
+                // Both were sent by the backend and dropped here before 1.8, so the author choice
+                // and the featured image's alt were ignored.
+                'author_id'          => isset($meta['author_id']) ? absint($meta['author_id']) : null,
+                'featured_media_alt' => isset($meta['featured_media_alt']) ? sanitize_text_field($meta['featured_media_alt']) : null,
             ];
         }
 
@@ -360,6 +364,7 @@ class SEMUST_Api {
 
         // Apply taxonomy and extras
         $seo_plugin = $this->apply_post_extras($post_id, $meta);
+        SEMUST_SEO_Plugins::after_write($post_id);
 
         $response = [
             'success' => true,
@@ -427,6 +432,14 @@ class SEMUST_Api {
             }
         }
 
+        // 1.8: keep what the post was (a revision of the content, the fields, the SEO meta) so
+        // the update can be undone with /change-undo.
+        $captured = SEMUST_Field_Post_Update::capture($post['post_id']);
+
+        // SEO meta BEFORE wp_update_post: its save_post rebuilds Yoast's indexable, which Yoast
+        // serves instead of post meta. Written after it (1.7), the page kept the old title.
+        $seo_plugin = $this->apply_seo_meta($post['post_id'], $meta);
+
         $result = wp_update_post($post_data, true);
 
         if (is_wp_error($result)) {
@@ -438,13 +451,23 @@ class SEMUST_Api {
         }
 
         // Apply taxonomy and extras
-        $seo_plugin = $this->apply_post_extras($post['post_id'], $meta);
+        $this->apply_post_extras($post['post_id'], $meta, false);
+        SEMUST_SEO_Plugins::after_write($post['post_id']);
 
         // Clear cache
-        clean_post_cache($post['post_id']);
+        SEMUST_Cache::purge_post($post['post_id']);
+
+        $change_id = null;
+        $after = SEMUST_Field_Post_Update::snapshot($post['post_id']);
+        if (!SEMUST_Change_Journal::same($captured['value'], $after)) {
+            $change_id = wp_generate_uuid4();
+            SEMUST_Changes::journal_add($post['post_id'], SEMUST_Change_Journal::entry(
+                $change_id, 'post_update', [], $captured['value'], $after, $captured['restore'], 'app', gmdate('c')));
+        }
 
         $response = [
             'success' => true,
+            'change_id' => $change_id,
             'post_id' => $post['post_id'],
             'action' => 'updated',
             'url' => get_permalink($post['post_id']),
@@ -477,7 +500,21 @@ class SEMUST_Api {
                 'elementor_version' => defined('ELEMENTOR_VERSION') ? ELEMENTOR_VERSION : null,
                 // Feature gate. The backend checks capabilities rather than
                 // parsing version strings, so the rules can change in one place.
-                'capabilities' => array_merge(SEMUST_Headings::capabilities(), SEMUST_Links::capabilities())
+                // Read at call time, never from a connect-time snapshot (Oct 2026: a stale
+                // copy locked 38 of 49 sites out of the heading fix).
+                'capabilities' => array_merge(SEMUST_Headings::capabilities(), SEMUST_Links::capabilities(),
+                                              ['change_journal', 'one_click_connect']),
+                // 1.8: what /change-apply can write here, and what the app key may write.
+                'fields'              => SEMUST_Fields::supported(),
+                'app_fields'          => SEMUST_Fields::APP_FIELDS,
+                // Every active SEO plugin (1.7 stopped at the first), the one written to, and
+                // whether it prints at all (Rank Math prints nothing until registration).
+                'seo_plugins'         => SEMUST_SEO_Plugins::active(),
+                'seo_plugin'          => SEMUST_SEO_Plugins::primary(),
+                'seo_plugin_frontend' => SEMUST_SEO_Plugins::frontend(),
+                'seo_plugin_conflict' => SEMUST_SEO_Plugins::conflict(),
+                'caches'              => SEMUST_Cache::active(),
+                'sera_mode'           => SEMUST_Sera::info(),
             ]
         ]);
     }
@@ -493,8 +530,14 @@ class SEMUST_Api {
         $tag = $request->get_param('tag');
         $status = $request->get_param('status');
 
+        // 1.8: any public post type (pages, products), default posts as before.
+        $post_type = sanitize_key((string) $request->get_param('post_type'));
+        if ($post_type === '' || !in_array($post_type, get_post_types(['public' => true], 'names'), true)) {
+            $post_type = 'post';
+        }
+
         $args = [
-            'post_type'      => 'post',
+            'post_type'      => $post_type,
             'post_status'    => ['publish', 'draft', 'pending', 'private'],
             'posts_per_page' => $per_page,
             'paged'          => $page,
@@ -551,7 +594,7 @@ class SEMUST_Api {
     /**
      * Apply categories, tags, featured image, and SEO meta to a post
      */
-    private function apply_post_extras($post_id, $meta) {
+    private function apply_post_extras($post_id, $meta, $with_seo = true) {
         if (empty($meta)) return null;
 
         // Categories
@@ -572,21 +615,26 @@ class SEMUST_Api {
                 $featured_result = $this->media->set_featured_image($post_id, intval($meta['featured_media']));
                 if (is_wp_error($featured_result)) {
                     error_log('SEMUST: Failed to set featured image: ' . $featured_result->get_error_message());
+                } elseif (!empty($meta['featured_media_alt'])) {
+                    // Only when the image has no alt yet: an alt is printed on every page that uses
+                    // the image, so a set one is never overwritten.
+                    $aid = intval($meta['featured_media']);
+                    if ((string) get_post_meta($aid, '_wp_attachment_image_alt', true) === '') {
+                        update_post_meta($aid, '_wp_attachment_image_alt', wp_slash($meta['featured_media_alt']));
+                    }
                 }
             }
         }
 
-        // SEO metadata — returns plugin name or '' if no plugin found
-        $seo_plugin = null;
-        if (!empty($meta['seo_title']) || !empty($meta['seo_description'])) {
-            $seo_plugin = $this->posts->set_seo_meta(
-                $post_id,
-                $meta['seo_title'] ?? '',
-                $meta['seo_description'] ?? ''
-            );
-        }
+        return $with_seo ? $this->apply_seo_meta($post_id, $meta) : null;
+    }
 
-        return $seo_plugin;
+    /** SEO metadata. Returns the plugin name, '' if no plugin found, null when none was sent. */
+    private function apply_seo_meta($post_id, $meta) {
+        if (empty($meta) || (empty($meta['seo_title']) && empty($meta['seo_description']))) {
+            return null;
+        }
+        return $this->posts->set_seo_meta($post_id, $meta['seo_title'] ?? '', $meta['seo_description'] ?? '');
     }
 
     /**
@@ -793,6 +841,12 @@ class SEMUST_Api {
                 'type' => 'string',
                 'sanitize_callback' => 'sanitize_text_field',
                 'description' => __('Filter by post status', 'semust')
+            ],
+            'post_type' => [
+                'required' => false,
+                'type' => 'string',
+                'default' => 'post',
+                'description' => __('Public post type to list (post, page, product…)', 'semust')
             ]
         ];
     }

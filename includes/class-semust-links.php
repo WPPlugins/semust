@@ -209,104 +209,21 @@ class SEMUST_Links {
     }
 
     // ------------------------------------------------------------ write paths
+    //
+    // Both moved to SEMUST_Content_Writer (1.8), shared with headings and image alt text.
 
-    /**
-     * Change one Elementor element field through $mutate, verify the rest of the
-     * tree is untouched, write, read back, roll back on any mismatch.
-     *
-     * @return array|WP_Error ['before' => old field, 'after' => new field]
-     */
+    /** @return array|WP_Error ['before' => old field, 'after' => new field] */
     private function write_elementor($post_id, $element_id, $field, callable $mutate) {
-        $previous_raw = get_post_meta($post_id, '_elementor_data', true);
-        $tree = is_string($previous_raw) && $previous_raw !== '' ? json_decode($previous_raw, true) : null;
-        if (!is_array($tree)) {
-            return $this->refuse('elementor_data_unreadable');
-        }
-
-        $settings = null;
-        SEMUST_Heading_Locator::walk($tree, function ($el) use ($element_id, &$settings) {
-            if (isset($el['id']) && (string) $el['id'] === (string) $element_id) {
-                $settings = isset($el['settings']) && is_array($el['settings']) ? $el['settings'] : [];
-            }
-        });
-        if ($settings === null || !isset($settings[$field]) || !is_string($settings[$field])) {
-            return $this->refuse('element_not_found');
-        }
-
-        $before  = $settings[$field];
-        $mutated = $mutate($before);
-        if (empty($mutated['ok'])) {
-            return $this->refuse(isset($mutated['reason']) ? $mutated['reason'] : 'mutate_failed');
-        }
-
-        // replace_element_field refuses if anything other than this one field changed.
-        $updated = SEMUST_Heading_Mutator::replace_element_field($tree, $element_id, $field, $mutated['content']);
-        if (empty($updated['ok'])) {
-            return $this->refuse($updated['reason']);
-        }
-        $encoded = SEMUST_Heading_Mutator::encode_tree($updated['elements']);
-        if ($encoded === null) {
-            return $this->refuse('encode_failed');
-        }
-
-        // update_post_meta, not wp_update_post: the post's modified date stays as it was.
-        update_post_meta($post_id, '_elementor_data', wp_slash($encoded));
-
-        $stored = get_post_meta($post_id, '_elementor_data', true);
-        if (json_decode((string) $stored, true) !== $updated['elements']) {
-            update_post_meta($post_id, '_elementor_data', wp_slash($previous_raw));
-            return $this->refuse('readback_mismatch');
-        }
-
-        // A link changes markup, not styles: Elementor's CSS stays valid, so it
-        // is NOT regenerated (clearing it site-wide rebuilds every page's CSS).
-        // Only the rendered-element cache must go, or the old HTML keeps serving.
-        delete_post_meta($post_id, '_elementor_element_cache');
-
-        return ['before' => $before, 'after' => $mutated['content']];
+        return $this->written(SEMUST_Content_Writer::elementor_field($post_id, $element_id, $field, $mutate));
     }
 
-    /**
-     * Same contract for classic/Gutenberg posts.
-     *
-     * Written straight to the row, not through wp_update_post. API requests run
-     * with no logged-in user, so wp_update_post would pass the content through
-     * kses, which strips iframes and other embeds — and a rollback through the
-     * same path would strip them from the ORIGINAL too. A direct write stores
-     * exactly the verified bytes, a rollback restores exactly the old ones, and
-     * the post's modified date stays put (same as the Elementor path).
-     */
+    /** @return array|WP_Error ['before' => old content, 'after' => new content] */
     private function write_post_content($post_id, callable $mutate) {
-        global $wpdb;
+        return $this->written(SEMUST_Content_Writer::post_content($post_id, $mutate));
+    }
 
-        clean_post_cache($post_id);
-        $post = get_post($post_id);
-        if (!$post) {
-            return $this->refuse('post_not_found');
-        }
-        $before  = $post->post_content;
-        $mutated = $mutate($before);
-        if (empty($mutated['ok'])) {
-            return $this->refuse(isset($mutated['reason']) ? $mutated['reason'] : 'mutate_failed');
-        }
-
-        $set = function ($content) use ($wpdb, $post_id) {
-            $ok = $wpdb->update($wpdb->posts, ['post_content' => $content], ['ID' => $post_id], ['%s'], ['%d']);
-            clean_post_cache($post_id);
-            return $ok !== false;
-        };
-
-        if (!$set($mutated['content'])) {
-            return $this->refuse('write_failed');
-        }
-
-        $stored = $wpdb->get_var($wpdb->prepare("SELECT post_content FROM {$wpdb->posts} WHERE ID = %d", $post_id));
-        if ($stored !== $mutated['content']) {
-            $set($before);
-            return $this->refuse('readback_mismatch');
-        }
-
-        return ['before' => $before, 'after' => $mutated['content']];
+    private function written(array $r) {
+        return empty($r['ok']) ? $this->refuse($r['reason']) : ['before' => $r['before'], 'after' => $r['after']];
     }
 
     // ----------------------------------------------------------------- helpers
@@ -343,20 +260,8 @@ class SEMUST_Links {
         ];
     }
 
-    /**
-     * The decoded Elementor tree when Elementor renders this post, else null.
-     * _elementor_data can outlive a switch back to the WordPress editor; then
-     * post_content renders and is the right thing to edit.
-     */
     private function elementor_tree($post_id) {
-        // With Elementor deactivated, WordPress renders post_content even for
-        // builder pages, so that is what must be edited.
-        if (!defined('ELEMENTOR_VERSION') || get_post_meta($post_id, '_elementor_edit_mode', true) !== 'builder') {
-            return null;
-        }
-        $raw = get_post_meta($post_id, '_elementor_data', true);
-        $tree = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
-        return is_array($tree) && !empty($tree) ? $tree : null;
+        return SEMUST_Content_Writer::elementor_tree($post_id);
     }
 
     private function is_own_site($url) {
@@ -390,23 +295,9 @@ class SEMUST_Links {
         }
     }
 
-    /** Purge page caches so the dashboard's live check sees the new page. */
+    /** Purge page caches so the dashboard's live check sees the new page (SEMUST_Cache, 1.8). */
     private function after_write($post_id) {
-        clean_post_cache($post_id);
-        do_action('semust_post_updated', $post_id);
-        do_action('litespeed_purge_post', $post_id);
-        if (function_exists('rocket_clean_post')) {
-            rocket_clean_post($post_id);
-        }
-        if (function_exists('w3tc_flush_post')) {
-            w3tc_flush_post($post_id);
-        }
-        if (function_exists('wp_cache_post_change')) {
-            wp_cache_post_change($post_id);
-        }
-        if (function_exists('sg_cachepress_purge_cache')) {
-            sg_cachepress_purge_cache(get_permalink($post_id));
-        }
+        SEMUST_Cache::purge_post($post_id);
     }
 
     private function refuse($reason) {

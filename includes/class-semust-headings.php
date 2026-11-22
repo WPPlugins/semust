@@ -181,9 +181,34 @@ class SEMUST_Headings {
             );
         }
 
+        $written = $this->change_level($post_id, $found, $new_level);
+        if (is_wp_error($written)) {
+            return $written;
+        }
+        return $this->success($post_id, $found, $new_level, $written['before'], $written['after'], $target['text']);
+    }
+
+    /**
+     * Change one located heading's level. Shared by /heading-apply and the journaled
+     * heading_level field of /change-apply (1.8).
+     *
+     * @return array|WP_Error ['before' => old content/tree, 'after' => new]
+     */
+    public function change_level($post_id, array $found, $new_level) {
         return $found['source'] === 'elementor_widget' || $found['source'] === 'elementor_raw'
             ? $this->apply_to_elementor($post_id, $found, $new_level)
-            : $this->apply_to_post_content($post_id, $post['content'], $found, $new_level);
+            : $this->apply_to_post_content($post_id, $found, $new_level);
+    }
+
+    /** Locate a heading in the post's stored content (fresh, never cached). */
+    public function find($post_id, $text, $level) {
+        clean_post_cache($post_id);
+        $post = get_post($post_id);
+        if (!$post) {
+            return ['found' => false, 'reason' => 'post_not_found'];
+        }
+        return SEMUST_Heading_Locator::locate($post->post_content, $this->read_elementor_data($post_id),
+            ['text' => (string) $text, 'level' => (int) $level]);
     }
 
     /** Compare the descriptor the caller approved against what we just found. */
@@ -276,54 +301,43 @@ class SEMUST_Headings {
         }
 
         $this->clear_elementor_cache($post_id);
-        do_action('semust_post_updated', $post_id);
+        SEMUST_Cache::purge_post($post_id);
 
-        return $this->success($post_id, $found, $new_level, $previous_raw, $stored);
+        return ['before' => $previous_raw, 'after' => $stored];
     }
 
-    private function apply_to_post_content($post_id, $content, array $found, $new_level) {
-        $mutated = SEMUST_Heading_Mutator::splice_level(
-            $content,
-            $found['digit_positions'],
-            $found['current_level'],
-            $new_level
-        );
-        if (!$mutated['ok']) {
-            return $this->write_error($mutated['reason']);
+    /**
+     * Written through SEMUST_Content_Writer ($wpdb, read back, exact rollback) since 1.8. Before,
+     * this went through wp_update_post, which runs kses for API requests (no user) and would strip
+     * iframes from the content, and from the original on rollback too.
+     */
+    private function apply_to_post_content($post_id, array $found, $new_level) {
+        $r = SEMUST_Content_Writer::post_content($post_id, function ($html) use ($found, $new_level) {
+            return SEMUST_Heading_Mutator::splice_level($html, $found['digit_positions'], $found['current_level'], $new_level);
+        });
+        if (empty($r['ok'])) {
+            return $this->write_error($r['reason']);
         }
-
-        // Only ID and post_content are sent — no other field can be clobbered.
-        $result = wp_update_post([
-            'ID'           => $post_id,
-            'post_content' => wp_slash($mutated['content']),
-        ], true);
-
-        if (is_wp_error($result)) {
-            return $result;
-        }
-
-        clean_post_cache($post_id);
-        $stored_post = get_post($post_id);
-        $stored      = $stored_post ? $stored_post->post_content : '';
-
-        if ($stored !== $mutated['content']) {
-            wp_update_post(['ID' => $post_id, 'post_content' => wp_slash($content)], true);
-            clean_post_cache($post_id);
-            return $this->write_error('readback_mismatch');
-        }
-
-        do_action('semust_post_updated', $post_id);
-
-        return $this->success($post_id, $found, $new_level, $content, $stored);
+        SEMUST_Cache::purge_post($post_id);
+        return ['before' => $r['before'], 'after' => $r['after']];
     }
 
     // ----------------------------------------------------------------- helpers
 
-    private function success($post_id, array $found, $new_level, $before, $after) {
+    private function success($post_id, array $found, $new_level, $before, $after, $text) {
         $this->record_change($post_id, $found, $new_level, $before, $after);
+
+        // Journaled since 1.8, so a heading fix from the app can be undone with /change-undo.
+        $change_id = wp_generate_uuid4();
+        SEMUST_Changes::journal_add($post_id, SEMUST_Change_Journal::entry(
+            $change_id, 'heading_level', ['text' => (string) $text, 'level' => (int) $new_level],
+            (int) $found['current_level'], (int) $new_level,
+            SEMUST_Field_Heading_Level::restore_data($found), 'app', gmdate('c')
+        ));
 
         return rest_ensure_response([
             'success'           => true,
+            'change_id'         => $change_id,
             'post_id'           => $post_id,
             'source'            => $found['source'],
             'element_id'        => isset($found['element_id']) ? $found['element_id'] : null,

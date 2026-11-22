@@ -49,3 +49,11 @@ delete_option('semust_heading_changes');
 // survived uninstall.
 delete_option('semust_webhooks');
 delete_option('semust_llms_homepage_data');
+
+// 1.8: one-click connect, Sera mode and the change journal.
+foreach (['semust_api_key_hash', 'semust_api_key_last4', 'semust_connect_consent', 'semust_sera_mode',
+          'semust_sera_key_hash', 'semust_sera_key_last4', 'semust_sera_daily_cap', 'semust_sera_today'] as $semust_option) {
+    delete_option($semust_option);
+}
+// The journal only means something to this plugin; the changes themselves stay on the pages.
+delete_post_meta_by_key('_semust_changes');

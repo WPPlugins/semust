@@ -114,123 +114,46 @@ class SEMUST_Posts {
     }
 
     /**
-     * Detect SEO plugin and read meta fields
+     * Detect the SEO plugin and read the page's title and description.
+     *
+     * 1.8: through SEMUST_SEO_Plugins, the same keys /change-apply writes. Before, AIOSEO 4 was
+     * read from post meta it no longer uses, and The SEO Framework's title from its "remove the
+     * site name" checkbox.
      */
     private function get_seo_meta($post_id) {
-        $result = ['title' => '', 'description' => '', 'plugin' => ''];
-
-        // Check RankMath first (more common in Turkey)
-        if (class_exists('RankMath')) {
-            $result['plugin'] = 'rank_math';
-            $result['title'] = get_post_meta($post_id, 'rank_math_title', true) ?: '';
-            $result['description'] = get_post_meta($post_id, 'rank_math_description', true) ?: '';
-            return $result;
+        $plugin = SEMUST_SEO_Plugins::primary();
+        if ($plugin === 'none') {
+            return ['title' => '', 'description' => '', 'plugin' => ''];
         }
-
-        // Check Yoast
-        if (defined('WPSEO_VERSION')) {
-            $result['plugin'] = 'yoast';
-            $result['title'] = get_post_meta($post_id, '_yoast_wpseo_title', true) ?: '';
-            $result['description'] = get_post_meta($post_id, '_yoast_wpseo_metadesc', true) ?: '';
-            return $result;
+        $out = ['title' => '', 'description' => '', 'plugin' => $plugin];
+        foreach (['title' => 'seo_title', 'description' => 'meta_description'] as $key => $field) {
+            $r = SEMUST_SEO_Plugins::read($post_id, $field);
+            $out[$key] = is_wp_error($r) ? '' : SEMUST_Change_Journal::norm($r['value']);
         }
-
-        // Check All in One SEO
-        if (class_exists('AIOSEO\\Plugin\\AIOSEO')) {
-            $result['plugin'] = 'aioseo';
-            $result['title'] = get_post_meta($post_id, '_aioseo_title', true) ?: '';
-            $result['description'] = get_post_meta($post_id, '_aioseo_description', true) ?: '';
-            return $result;
-        }
-
-        // Check SEOPress
-        if (defined('SEOPRESS_VERSION')) {
-            $result['plugin'] = 'seopress';
-            $result['title'] = get_post_meta($post_id, '_seopress_titles_title', true) ?: '';
-            $result['description'] = get_post_meta($post_id, '_seopress_titles_desc', true) ?: '';
-            return $result;
-        }
-
-        // Check The SEO Framework
-        if (defined('THE_SEO_FRAMEWORK_PRESENT')) {
-            $result['plugin'] = 'the_seo_framework';
-            $result['title'] = get_post_meta($post_id, '_tsf_title_no_blogname', true) ?: '';
-            $result['description'] = get_post_meta($post_id, '_genesis_description', true) ?: '';
-            return $result;
-        }
-
-        // Check Slim SEO
-        if (defined('SLIM_SEO_VER')) {
-            $result['plugin'] = 'slim_seo';
-            $slim_data = get_post_meta($post_id, 'slim_seo', true);
-            if (is_array($slim_data)) {
-                $result['title'] = isset($slim_data['title']) ? $slim_data['title'] : '';
-                $result['description'] = isset($slim_data['description']) ? $slim_data['description'] : '';
-            }
-            return $result;
-        }
-
-        // Check SmartCrawl
-        if (class_exists('SmartCrawl\\SmartCrawl')) {
-            $result['plugin'] = 'smartcrawl';
-            $result['title'] = get_post_meta($post_id, '_wds_title', true) ?: '';
-            $result['description'] = get_post_meta($post_id, '_wds_metadesc', true) ?: '';
-            return $result;
-        }
-
-        return $result;
+        return $out;
     }
 
     /**
-     * Write SEO meta fields to detected plugin
+     * Write the SEO title and description to the detected plugin. Returns its slug, or '' when
+     * none is active (nothing written; the response tells the dashboard so).
+     *
+     * 1.8: through SEMUST_SEO_Plugins (read back, Yoast indexable refreshed, AIOSEO's own table).
      */
     public function set_seo_meta($post_id, $seo_title, $seo_description) {
-        if (class_exists('RankMath')) {
-            if ($seo_title) update_post_meta($post_id, 'rank_math_title', sanitize_text_field($seo_title));
-            if ($seo_description) update_post_meta($post_id, 'rank_math_description', sanitize_text_field($seo_description));
-            return 'rank_math';
+        $plugin = SEMUST_SEO_Plugins::primary();
+        if ($plugin === 'none') {
+            return '';
         }
-
-        if (defined('WPSEO_VERSION')) {
-            if ($seo_title) update_post_meta($post_id, '_yoast_wpseo_title', sanitize_text_field($seo_title));
-            if ($seo_description) update_post_meta($post_id, '_yoast_wpseo_metadesc', sanitize_text_field($seo_description));
-            return 'yoast';
+        foreach (['seo_title' => $seo_title, 'meta_description' => $seo_description] as $field => $value) {
+            if ($value === '' || $value === null) {
+                continue;
+            }
+            $read = SEMUST_SEO_Plugins::read($post_id, $field);
+            if (!is_wp_error($read)) {
+                SEMUST_SEO_Plugins::write($post_id, $field, $value, $read);
+            }
         }
-
-        if (class_exists('AIOSEO\\Plugin\\AIOSEO')) {
-            if ($seo_title) update_post_meta($post_id, '_aioseo_title', sanitize_text_field($seo_title));
-            if ($seo_description) update_post_meta($post_id, '_aioseo_description', sanitize_text_field($seo_description));
-            return 'aioseo';
-        }
-
-        if (defined('SEOPRESS_VERSION')) {
-            if ($seo_title) update_post_meta($post_id, '_seopress_titles_title', sanitize_text_field($seo_title));
-            if ($seo_description) update_post_meta($post_id, '_seopress_titles_desc', sanitize_text_field($seo_description));
-            return 'seopress';
-        }
-
-        if (defined('THE_SEO_FRAMEWORK_PRESENT')) {
-            if ($seo_title) update_post_meta($post_id, '_tsf_title_no_blogname', sanitize_text_field($seo_title));
-            if ($seo_description) update_post_meta($post_id, '_genesis_description', sanitize_text_field($seo_description));
-            return 'the_seo_framework';
-        }
-
-        if (defined('SLIM_SEO_VER')) {
-            $slim_data = get_post_meta($post_id, 'slim_seo', true);
-            if (!is_array($slim_data)) $slim_data = [];
-            if ($seo_title) $slim_data['title'] = sanitize_text_field($seo_title);
-            if ($seo_description) $slim_data['description'] = sanitize_text_field($seo_description);
-            update_post_meta($post_id, 'slim_seo', $slim_data);
-            return 'slim_seo';
-        }
-
-        if (class_exists('SmartCrawl\\SmartCrawl')) {
-            if ($seo_title) update_post_meta($post_id, '_wds_title', sanitize_text_field($seo_title));
-            if ($seo_description) update_post_meta($post_id, '_wds_metadesc', sanitize_text_field($seo_description));
-            return 'smartcrawl';
-        }
-
-        return '';
+        return $plugin;
     }
 
     /**

@@ -2,17 +2,13 @@
 if (!defined('ABSPATH')) exit;
 
 $semust_api_key = get_option('semust_api_key', '');
-$semust_is_configured = !empty($semust_api_key);
+// 1.8: one-click connect keeps only a hash of the key, so "configured" asks the auth class.
+$semust_is_configured = SEMUST_Core::instance()->auth->is_configured();
 
 // Mask API key for display (show only last 4 characters)
 $semust_masked_key = '';
 if ($semust_is_configured) {
-    $semust_key_length = strlen($semust_api_key);
-    if ($semust_key_length > 4) {
-        $semust_masked_key = str_repeat('*', $semust_key_length - 4) . substr($semust_api_key, -4);
-    } else {
-        $semust_masked_key = $semust_api_key;
-    }
+    $semust_masked_key = str_repeat('*', 12) . SEMUST_Core::instance()->auth->key_last4();
 }
 
 // llms.txt settings
@@ -105,6 +101,8 @@ h1.semust-page-title{font-size:0!important;line-height:0!important;height:0!impo
     <!-- TAB 1: API Connection -->
     <!-- ================================================================= -->
     <div class="semust-main-tab-content semust-main-tab-content--active" id="semust-maintab-connection">
+
+        <?php SEMUST_Connect::render_cards(); ?>
 
         <!-- Connection Status -->
         <div class="semust-card">

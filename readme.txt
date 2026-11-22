@@ -2,8 +2,8 @@
 Contributors: semust
 Tags: seo, internal linking, content optimization, ai content, seo tools
 Requires at least: 5.0
-Tested up to: 6.9
-Stable tag: 1.7.1
+Tested up to: 7.1
+Stable tag: 1.8.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -28,9 +28,10 @@ Visit [semust.com](https://semust.com) to learn about all available features.
 
 **Plugin Features:**
 
-* Simple API key authentication
+* One-click connect with your SEMUST account, or a copy-pasted API key
 * Secure communication with timing-safe key validation
 * Automatic content updates when you approve changes in SEMUST
+* Every change SEMUST makes is recorded on the page and can be undone
 * Compatible with popular caching plugins
 * Lightweight and optimized for performance
 
@@ -38,21 +39,24 @@ Visit [semust.com](https://semust.com) to learn about all available features.
 
 1. Upload the `semust` folder to `/wp-content/plugins/`
 2. Activate the plugin through the 'Plugins' menu in WordPress
-3. Go to Settings > SEMUST and enter your API key
+3. Go to Settings > SEMUST and click "Connect with my SEMUST account" (or enter your API key)
 4. Start using SEMUST features with your WordPress site
 
 == Frequently Asked Questions ==
 
 = Where do I find my API key? =
 
-Your API key is located in your SEMUST account settings:
+With "Connect with my SEMUST account" you don't need one: log in, pick the project, and the site gets its own key.
+
+To paste a key instead:
 
 1. Log in to your SEMUST account at [app.semust.com](https://app.semust.com)
-2. Click on your profile icon in the top right corner
-3. Navigate to **Settings** > **Profile**
-4. Your API key will be displayed in the **API Key** section
+2. Open your project's **Settings** > **Integrations** > **WordPress**
+3. Copy the key shown there
 
-For security, the API key is partially hidden by default. Click the eye icon to reveal the full key, then use the copy button to copy it to your clipboard.
+= Can I undo a change SEMUST made? =
+
+Yes. SEO titles, meta descriptions, Open Graph tags, image alt text, heading levels and post updates made by SEMUST are recorded on the page and can be undone from SEMUST. An undo only restores the old value while nobody has edited that field since, so your own edits always win.
 
 = Can I reset my API key? =
 
@@ -84,6 +88,20 @@ For more details about SEMUST capabilities, visit [semust.com](https://semust.co
 For support and questions, please visit [semust.com](https://semust.com) or contact us through the SEMUST dashboard.
 
 == Changelog ==
+
+= 1.8.0 =
+* One-click connect: "Connect with my SEMUST account" opens SEMUST, you pick the project and the site gets its own key. No key to copy. Pasting a key still works.
+* Every change SEMUST makes to an SEO title, meta description, Open Graph title, description or image, image alt text or heading level is recorded on the page and can be undone from SEMUST. Post updates sent from SEMUST are recorded and undoable too.
+* Changes are checked before they are written: if the value on the site is no longer what SEMUST saw, nothing is written. An undo never overwrites an edit made after the change.
+* SEO titles and descriptions are written where your SEO plugin reads them, including All in One SEO's own table. SEMUST can now see which SEO plugins are active and what the page really prints.
+* Safer values: the Open Graph image must be on your own site, and text fields have length limits.
+* WP Fastest Cache is now cleared after a change, alongside LiteSpeed Cache, WP Rocket, W3 Total Cache, WP Super Cache and SiteGround.
+* Sera mode (for the upcoming SEMUST Sera): off by default, with its own key and a switch only a site administrator can turn on. Nothing changes on your site until you turn it on.
+* Fixed: since 1.5.1, titles sent for The SEO Framework were saved into its "remove site name" setting instead of the title.
+* Fixed: post updates sent from SEMUST saved All in One SEO 4 titles and descriptions where All in One SEO does not read them.
+
+= 1.7.2 =
+* Fix: the API limit of 100 requests per minute now resets every minute. Before, it only reset after a full minute with no requests at all, so working through many internal link suggestions in a row could lock the connection with "Rate limit exceeded".
 
 = 1.7.1 =
 * Setup: the key is now found in SEMUST under your project's Settings → Integrations → WordPress. New SEMUST accounts get a key per project there; older accounts see their existing key in the same place.

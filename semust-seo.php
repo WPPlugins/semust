@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEMUST
  * Description: Connect your WordPress site to SEMUST SEO platform
- * Version: 1.7.1
+ * Version: 1.8.0
  * Author: SEMUST
  * Author URI: https://semust.com/hakkimizda
  * License: GPL v2 or later
@@ -11,9 +11,11 @@
  * Domain Path: /languages
  * Requires at least: 5.0
  * Requires PHP: 7.4
- * Tested up to: 6.9
+ * Tested up to: 7.1
  *
  * Changelog:
+ * 1.8.0 - Change journal: /resolve, /change-apply, /change-undo, /changes (app and Sera namespaces) for seo_title, meta_description, og_title, og_description, og_image, image_alt, heading_level and /update-post, with expect_before, read-back, rendered values and undo that refuses a later edit (409 changed_since). One-click connect (/connect/complete), Sera mode (own key, admin-only switch, daily cap; off by default), SEO-plugin registry (AIOSEO through its own table, every active SEO plugin in /info, 409 seo_plugin_conflict), WP Fastest Cache purge, value limits (og_image own hosts, length ceilings). Fixed: The SEO Framework title written to _tsf_title_no_blogname since 1.5.1.
+ * 1.7.2 - API rate limit is a real fixed 60 s window (100 requests). It used to re-arm its 60 s expiry on every request, so it only reset after a full idle minute and locked out users working through many link suggestions in a row.
  * 1.7.1 - Setup text: the key is now found in SEMUST under the project's Settings → Integrations → WordPress (new accounts get a key per project; older accounts see their existing key there too). Text only, no code change.
  * 1.7.0 - Internal links now apply to Elementor pages: new /link-locate, /link-apply, /link-undo add only <a href> around the anchor in the content that actually renders (_elementor_data on Elementor pages, post_content otherwise), with read-back verification, automatic rollback, an undo record per link, and page-cache purge. Elementor pages keep their modified date. /info reports the internal_link capability.
  * 1.6.1 - Fixed llms.txt generation failing from the setup wizard ("Cannot set properties of null"); clearer message when a generation is already running
@@ -32,9 +34,10 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('SEMUST_VERSION', '1.7.1');
+define('SEMUST_VERSION', '1.8.0');
 define('SEMUST_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SEMUST_PLUGIN_URL', plugin_dir_url(__FILE__));
+define('SEMUST_PLUGIN_FILE', __FILE__);
 
 // Autoload classes
 spl_autoload_register(function ($class) {

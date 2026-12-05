@@ -95,6 +95,35 @@ class SEMUST_Content_Writer {
     }
 
     /**
+     * The whole Elementor tree in one write (B10b's link fields change every widget that links one
+     * address, all or nothing). $mutate gets the decoded tree and returns ['ok' => true, 'tree' => new]
+     * or ['ok' => false, 'reason']; the caller's pure code proves the change is only its own.
+     */
+    public static function elementor_tree_write($post_id, callable $mutate) {
+        $previous_raw = get_post_meta($post_id, '_elementor_data', true);
+        $tree = is_string($previous_raw) && $previous_raw !== '' ? json_decode($previous_raw, true) : null;
+        if (!is_array($tree)) {
+            return ['ok' => false, 'reason' => 'elementor_data_unreadable'];
+        }
+        $mutated = $mutate($tree);
+        if (empty($mutated['ok'])) {
+            return ['ok' => false, 'reason' => isset($mutated['reason']) ? $mutated['reason'] : 'mutate_failed'];
+        }
+        $encoded = SEMUST_Heading_Mutator::encode_tree($mutated['tree']);
+        if ($encoded === null) {
+            return ['ok' => false, 'reason' => 'encode_failed'];
+        }
+        update_post_meta($post_id, '_elementor_data', wp_slash($encoded));
+        $stored = get_post_meta($post_id, '_elementor_data', true);
+        if (json_decode((string) $stored, true) !== $mutated['tree']) {
+            update_post_meta($post_id, '_elementor_data', wp_slash($previous_raw));
+            return ['ok' => false, 'reason' => 'readback_mismatch'];
+        }
+        delete_post_meta($post_id, '_elementor_element_cache');
+        return ['ok' => true, 'before' => $tree, 'after' => $mutated['tree']];
+    }
+
+    /**
      * The decoded Elementor tree when Elementor renders this post, else null. _elementor_data can
      * outlive a switch back to the WordPress editor, and with Elementor deactivated WordPress
      * renders post_content even for builder pages; then post_content is what must be edited.

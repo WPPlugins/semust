@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEMUST
  * Description: Connect your WordPress site to SEMUST SEO platform
- * Version: 1.8.0
+ * Version: 1.9.0
  * Author: SEMUST
  * Author URI: https://semust.com/hakkimizda
  * License: GPL v2 or later
@@ -34,7 +34,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('SEMUST_VERSION', '1.8.0');
+define('SEMUST_VERSION', '1.9.0');
 define('SEMUST_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SEMUST_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('SEMUST_PLUGIN_FILE', __FILE__);
@@ -63,7 +63,7 @@ add_action('plugins_loaded', 'semust_init');
 
 // Add "Settings" link on the Plugins page
 add_filter('plugin_action_links_' . plugin_basename(__FILE__), function($links) {
-    $settings_link = '<a href="' . esc_url(admin_url('options-general.php?page=semust')) . '">' . __('Settings', 'semust') . '</a>';
+    $settings_link = '<a href="' . esc_url(admin_url('admin.php?page=semust')) . '">' . __('Settings', 'semust') . '</a>';
     array_unshift($links, $settings_link);
     return $links;
 });

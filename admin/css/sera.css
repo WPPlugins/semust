@@ -1,0 +1,83 @@
+/*
+ * Sera's wp-admin pages (Sera plan 27 §3). The app's warm card style
+ * (ai_guide/semust-app-dashboard-design.md), scoped under .semust-admin so WordPress's own screens
+ * and admin colour schemes are untouched. System fonts only: no remote assets (wordpress.org).
+ */
+.semust-admin {
+    --semust-page: #f7f6f2;
+    --semust-card: #ffffff;
+    --semust-line: #ece8de;
+    --semust-row: #f2f0e9;
+    --semust-inset: #faf9f5;
+    --semust-text: #17100e;
+    --semust-muted: #8f8b83;
+    --semust-soft: #4a463f;
+    --semust-accent: #b2562e;
+    --semust-accent-dark: #8f4525;
+    --semust-up: #2e8b4f;
+    --semust-up-bg: #eef7f0;
+    --semust-down: #c0392b;
+    --semust-down-bg: #fdf1ee;
+    color: var(--semust-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    max-width: 980px;
+}
+.semust-admin .semust-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 4px; }
+.semust-admin .semust-head h1 { margin: 0; padding: 0; font-size: 22px; font-weight: 700; color: var(--semust-text); }
+.semust-admin .semust-head-action { margin-left: auto; }
+.semust-admin .semust-muted, .semust-admin .semust-fresh { color: var(--semust-muted); font-size: 13px; }
+.semust-admin .semust-fresh--stale { color: var(--semust-down); background: var(--semust-down-bg); padding: 8px 12px; border-radius: 8px; }
+.semust-admin .semust-box {
+    background: var(--semust-card); border: 1px solid var(--semust-line); border-radius: 14px;
+    padding: 16px 20px; margin: 14px 0; box-shadow: 0 1px 3px rgba(23, 16, 14, .03);
+}
+.semust-admin .semust-box h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--semust-text); }
+.semust-admin .semust-box--danger { border-color: #f0d6cd; }
+.semust-admin .semust-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.semust-admin .semust-grid .semust-box { margin: 0; }
+.semust-admin .semust-big { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+.semust-admin .semust-list { margin: 0; padding: 0; list-style: none; }
+.semust-admin .semust-list li { padding: 7px 0; border-bottom: 1px solid var(--semust-row); }
+.semust-admin .semust-list li:last-child { border-bottom: 0; }
+.semust-admin .semust-pill {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--semust-inset); border: 1px solid var(--semust-line); color: var(--semust-soft);
+}
+.semust-admin .semust-pill--on { background: var(--semust-up-bg); color: var(--semust-up); border-color: #cfe8d6; }
+.semust-admin .semust-pill--stopped, .semust-admin .semust-pill--frozen { background: var(--semust-down-bg); color: var(--semust-down); border-color: #f0d6cd; }
+.semust-admin .semust-badge {
+    display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    background: var(--semust-inset); border: 1px solid var(--semust-line); color: var(--semust-soft);
+}
+.semust-admin .semust-badge--tier1 { color: var(--semust-accent); border-color: #ecd3c5; }
+.semust-admin .semust-badge--tier2, .semust-admin .semust-badge--tier3 { color: #fff; background: var(--semust-accent); border-color: var(--semust-accent); }
+.semust-admin .semust-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--semust-muted); margin-right: 4px; }
+.semust-admin .semust-dot--live { background: var(--semust-up); }
+.semust-admin .semust-dot--failed { background: var(--semust-down); }
+.semust-admin .semust-alert { background: var(--semust-down-bg); color: var(--semust-down); padding: 10px 14px; border-radius: 10px; margin: 10px 0; }
+.semust-admin .semust-diff { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.semust-admin .semust-diff > div { background: var(--semust-inset); border: 1px solid var(--semust-line); border-radius: 10px; padding: 10px 12px; word-break: break-word; }
+.semust-admin .semust-diff-label { display: block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #a8a399; margin-bottom: 4px; }
+.semust-admin .semust-diff-before { color: var(--semust-soft); }
+.semust-admin .semust-diff-after { color: var(--semust-text); }
+.semust-admin .semust-diff .semust-diff-after { border-color: #cfe8d6; background: var(--semust-up-bg); }
+.semust-admin .semust-reason { color: var(--semust-soft); margin: 6px 0; }
+.semust-admin .semust-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; }
+.semust-admin .semust-actions input[type="text"] { min-width: 180px; }
+.semust-admin .semust-explicit { background: var(--semust-down-bg); padding: 8px 10px; border-radius: 8px; }
+.semust-admin .semust-bulk { display: flex; gap: 10px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+.semust-admin .semust-proposal-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.semust-admin .semust-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.semust-admin .semust-table td { vertical-align: top; }
+.semust-admin .semust-cell-diff { max-width: 360px; word-break: break-word; }
+.semust-admin .semust-button-danger { color: var(--semust-down) !important; border-color: var(--semust-down) !important; }
+.semust-admin .button-primary { background: var(--semust-accent); border-color: var(--semust-accent-dark); }
+.semust-admin .button-primary:hover, .semust-admin .button-primary:focus { background: var(--semust-accent-dark); border-color: var(--semust-accent-dark); }
+.semust-admin a:focus, .semust-admin button:focus, .semust-admin input:focus, .semust-admin select:focus { outline: 2px solid var(--semust-accent); outline-offset: 1px; }
+.semust-admin .semust-card { background: var(--semust-card); border: 1px solid var(--semust-line); border-radius: 14px; padding: 16px 20px; margin: 14px 0; }
+@media (max-width: 782px) {
+    .semust-admin .semust-grid, .semust-admin .semust-diff { grid-template-columns: 1fr; }
+    .semust-admin .semust-head-action { margin-left: 0; }
+    .semust-admin .semust-table thead { display: none; }
+    .semust-admin .semust-table td { display: block; }
+}

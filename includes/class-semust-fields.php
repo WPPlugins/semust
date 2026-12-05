@@ -33,6 +33,27 @@ class SEMUST_Fields {
         self::$fields['image_alt'] = new SEMUST_Field_Image_Alt('image_alt');
         self::$fields['heading_level'] = new SEMUST_Field_Heading_Level('heading_level');
         self::$fields['post_update'] = new SEMUST_Field_Post_Update('post_update');
+        // B10a: the SEO plugin's own fields and settings (Yoast, Rank Math; Sera only).
+        self::$fields['focus_keyword'] = new SEMUST_Field_Seo_Page('focus_keyword');
+        self::$fields['cornerstone'] = new SEMUST_Field_Seo_Page('cornerstone');
+        self::$fields['seo_setting'] = new SEMUST_Field_Seo_Setting('seo_setting');
+        // B10b: link fixes (plan 02's /link-update and /link-remove, as fields; Sera only).
+        foreach (SEMUST_Link_Editor::FIELDS as $name) {
+            self::$fields[$name] = new SEMUST_Field_Link($name);
+        }
+        // B10c: a section Sera adds for searches the page doesn't answer (plan 19).
+        self::$fields['content_section'] = new SEMUST_Field_Section('content_section');
+        self::$fields['content_answer'] = new SEMUST_Field_Answer('content_answer'); // B10d
+        // B11a: which address a page stands for and whether Google may index it (plan 13; Sera only).
+        foreach (SEMUST_Indexing_Map::FIELDS as $name) {
+            self::$fields[$name] = new SEMUST_Field_Indexing($name);
+        }
+        self::$fields['link_insert'] = new SEMUST_Field_Link_Insert('link_insert'); // B12c
+        self::$fields['site_setting'] = new SEMUST_Field_Site_Setting('site_setting'); // B11d
+        self::$fields['json_ld'] = new SEMUST_Field_Json_Ld('json_ld'); // B11c
+        self::$fields['redirect'] = new SEMUST_Field_Redirect('redirect'); // B11b
+        self::$fields['author_profile'] = new SEMUST_Field_Author_Profile('author_profile'); // B13a
+        self::$fields['article'] = new SEMUST_Field_Article('article'); // B13b
         do_action('semust_register_fields');
     }
 

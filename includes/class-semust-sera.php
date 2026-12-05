@@ -25,7 +25,12 @@ class SEMUST_Sera {
         return (string) get_option(self::KEY_HASH, '') !== '';
     }
 
+    /** The site's own cap (10-200), or Semust's when it is smaller (plan 28 §5). */
     public static function daily_cap() {
+        return SEMUST_Sera_Permissions::cap(self::site_cap(), SEMUST_Sera_Access::get());
+    }
+
+    public static function site_cap() {
         return SEMUST_Sera_Gate::clamp_cap(get_option(self::CAP, SEMUST_Sera_Gate::DEFAULT_CAP));
     }
 
@@ -46,7 +51,9 @@ class SEMUST_Sera {
             'has_key'     => self::has_key(),
             'enabled'     => self::enabled(),
             'daily_cap'   => self::daily_cap(),
+            'site_cap'    => self::site_cap(),
             'today_count' => self::today_count(),
+            'permissions' => SEMUST_Sera_Access::info(),
         ];
     }
 

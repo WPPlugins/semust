@@ -20,6 +20,9 @@ class SEMUST_Change_Journal {
 
     const LIMIT = 50;
 
+    /** The site journal (settings and, since 1.9, redirects): a site can have many more than a page. */
+    const SITE_LIMIT = 300;
+
     /** change_id as the backend makes it: a UUID or a short slug. Bounded, no quotes or spaces. */
     const ID_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9_.:\-]{0,63}$/';
 

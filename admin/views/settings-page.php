@@ -1,8 +1,7 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
-$semust_api_key = get_option('semust_api_key', '');
-// 1.8: one-click connect keeps only a hash of the key, so "configured" asks the auth class.
+// Only a hash of the key is kept, so "configured" asks the auth class.
 $semust_is_configured = SEMUST_Core::instance()->auth->is_configured();
 
 // Mask API key for display (show only last 4 characters)

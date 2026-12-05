@@ -503,7 +503,7 @@ class SEMUST_Api {
                 // Read at call time, never from a connect-time snapshot (Oct 2026: a stale
                 // copy locked 38 of 49 sites out of the heading fix).
                 'capabilities' => array_merge(SEMUST_Headings::capabilities(), SEMUST_Links::capabilities(),
-                                              ['change_journal', 'one_click_connect']),
+                                              ['change_journal', 'one_click_connect', 'sera_permissions', 'sera_panel', 'seo_config', 'link_fields', 'content_section', 'content_answer', 'indexing_fields', 'redirects', 'json_ld', 'site_settings', 'sera_edits', 'link_insert', 'author_profiles', 'articles']),
                 // 1.8: what /change-apply can write here, and what the app key may write.
                 'fields'              => SEMUST_Fields::supported(),
                 'app_fields'          => SEMUST_Fields::APP_FIELDS,
@@ -513,10 +513,28 @@ class SEMUST_Api {
                 'seo_plugin'          => SEMUST_SEO_Plugins::primary(),
                 'seo_plugin_frontend' => SEMUST_SEO_Plugins::frontend(),
                 'seo_plugin_conflict' => SEMUST_SEO_Plugins::conflict(),
+                // 1.8.2 (Sera B10a): Rank Math's modules; the settings themselves are /seo-config.
+                'seo_modules'         => SEMUST_SEO_Config::modules(),
+                // 1.9 (Sera B11b): where a redirect Sera makes would live (redirection | rank_math | semust).
+                'redirect_store'      => SEMUST_Redirects::store(),
                 'caches'              => SEMUST_Cache::active(),
                 'sera_mode'           => SEMUST_Sera::info(),
+                // 1.8.1 (Sera B9a): what the permission screens in the app pick from.
+                'post_types'          => SEMUST_Sera_Access::post_types(),
+                'categories'          => self::term_names('category'),
+                'tags'                => self::term_names('post_tag'),
             ]
         ]);
+    }
+
+    /** Up to 200 terms of a taxonomy as [{id, name}]. */
+    private static function term_names($taxonomy) {
+        $terms = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false, 'number' => 200, 'orderby' => 'count', 'order' => 'DESC']);
+        $out = [];
+        foreach (is_wp_error($terms) ? [] : $terms as $t) {
+            $out[] = ['id' => (int) $t->term_id, 'name' => $t->name];
+        }
+        return $out;
     }
 
     /**

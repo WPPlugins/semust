@@ -44,8 +44,17 @@ class SEMUST_Core {
         // namespaces), Sera mode and one-click connect.
         add_action('rest_api_init', ['SEMUST_Changes', 'register_routes']);
         add_action('rest_api_init', ['SEMUST_Connect', 'register_routes']);
+        add_action('rest_api_init', ['SEMUST_Sera_Access', 'register_routes']);
+        add_action('rest_api_init', ['SEMUST_Sera_Panel', 'register_routes']);
         SEMUST_Connect::init();
+        SEMUST_Sera_Access::init();
+        SEMUST_Sera_Panel::init();
         SEMUST_SEO_Plugins::init();
+        SEMUST_Site_Settings::init(); // B11d
+        SEMUST_Sera_Edits::init();
+        SEMUST_Schema::init(); // B11c: structured data from WordPress data
+        SEMUST_Redirects::init(); // 1.9 (Sera B11b): redirects for addresses that are gone
+        add_filter('hello_elementor_description_meta_tag', ['SEMUST_Field_Article', 'theme_description']);
 
         // Webhook hooks — fire on post changes
         add_action('save_post', [$this, 'on_post_saved'], 20, 3);

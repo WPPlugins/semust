@@ -75,6 +75,44 @@ class SEMUST_SEO_Keys {
         'og_image'         => 'og_image_custom_url',
     ];
 
+    /** aioseo_posts columns AIOSEO fills by itself (scans, scores, stamps): not the owner's settings. */
+    const AIOSEO_COMPUTED = ['id', 'created', 'updated', 'seo_score', 'page_analysis', 'images', 'image_scan_date', 'videos',
+                             'video_thumbnail', 'video_scan_date', 'seo_analyzer_scan_date', 'link_scan_date', 'link_suggestions_scan_date'];
+
+    /** Every aioseo_posts column our fields write, with its value in a row that never had them. */
+    const AIOSEO_OURS = ['title' => null, 'description' => null, 'og_title' => null, 'og_description' => null,
+                         'og_image_custom_url' => null, 'og_image_type' => 'default',
+                         'canonical_url' => null, 'robots_default' => 1, 'robots_noindex' => 0]; // the last three: B11a
+
+    /** The written columns as a row that never had them: some have a default of their own. */
+    public static function aioseo_empty(array $cols) {
+        foreach ($cols as $col => $v) {
+            $cols[$col] = isset(self::AIOSEO_OURS[$col]) ? self::AIOSEO_OURS[$col] : null;
+        }
+        return $cols;
+    }
+
+    /**
+     * What an aioseo_posts row holds besides our fields and AIOSEO's computed columns, as one
+     * hash. Taken when our write creates the row: one row holds all of a page's AIOSEO settings,
+     * so undo may delete it only while it still holds nothing else.
+     */
+    public static function aioseo_settings(array $row) {
+        $rest = array_diff_key($row, self::AIOSEO_OURS, array_flip(self::AIOSEO_COMPUTED));
+        ksort($rest);
+        return md5(json_encode($rest));
+    }
+
+    /** Does the row hold none of our fields any more? */
+    public static function aioseo_blank(array $row) {
+        foreach (self::AIOSEO_OURS as $col => $empty) {
+            if (isset($row[$col]) && $row[$col] !== '' && (string) $row[$col] !== (string) $empty) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** The plugin whose fields are written: the first active one in ORDER, or "none". */
     public static function primary(array $active) {
         foreach (self::ORDER as $slug) {

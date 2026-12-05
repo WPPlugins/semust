@@ -79,7 +79,15 @@ class SEMUST_Llms {
         $option_key = $is_full ? 'semust_llms_full_content' : 'semust_llms_content';
         $content = get_option($option_key, '');
 
-        if (empty($content)) { status_header(404); exit; }
+        if (empty($content)) {
+            // Saving a post clears the file; until 1.9 it then answered 404 until the next scheduled
+            // run, up to 7 days later. The same when Sera has just switched it on.
+            $content = $this->quick_llms_txt();
+            update_option($option_key, $content, false);
+            if (!wp_next_scheduled('semust_llms_scheduled_regenerate')) {
+                wp_schedule_event(time() + 60, 'semust_llms_interval', 'semust_llms_scheduled_regenerate');
+            }
+        }
 
         // ETag / 304
         $etag = '"' . md5($content) . '"';
@@ -87,6 +95,9 @@ class SEMUST_Llms {
             ? sanitize_text_field(wp_unslash($_SERVER['HTTP_IF_NONE_MATCH'])) : '';
         if ($if_none_match === $etag) { status_header(304); exit; }
 
+        // WordPress found no post for this address and has set 404 by now. Until 1.9 the file went out
+        // with it, so a reader that looks at the status (most do) saw no llms.txt at all.
+        status_header(200);
         $max_age = min($this->get_cron_interval(), 86400);
         $last_generated = get_option('semust_llms_last_generated', '');
 
@@ -678,6 +689,25 @@ class SEMUST_Llms {
         }
 
         return trim($output) . "\n";
+    }
+
+    /** From the database alone, in one short request: the site, its pages and its newest posts. */
+    public function quick_llms_txt() {
+        $entries = [];
+        foreach ($this->discover_full_site() as $e) {
+            if (count($entries) >= 100) {
+                break;
+            }
+            $robots = SEMUST_Fields::get('robots_index');
+            $r = $robots && $robots->supported() ? $robots->read(['type' => 'post', 'id' => (int) $e['post_id']], []) : null;
+            if (is_array($r) && $r['value'] === 'noindex') {
+                continue; // a page closed to search engines isn't offered to AI ones
+            }
+            $d = $this->get_description($e);
+            $e['description'] = $d['description'];
+            $entries[] = $e;
+        }
+        return $this->build_llms_full_txt($entries);
     }
 
     /**

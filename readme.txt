@@ -3,7 +3,7 @@ Contributors: semust
 Tags: seo, internal linking, content optimization, ai content, seo tools
 Requires at least: 5.0
 Tested up to: 7.1
-Stable tag: 1.8.0
+Stable tag: 1.9.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -56,7 +56,7 @@ To paste a key instead:
 
 = Can I undo a change SEMUST made? =
 
-Yes. SEO titles, meta descriptions, Open Graph tags, image alt text, heading levels and post updates made by SEMUST are recorded on the page and can be undone from SEMUST. An undo only restores the old value while nobody has edited that field since, so your own edits always win.
+Yes. Every change made by SEMUST is recorded on your own site and can be undone from SEMUST, or from Semust → Changes in wp-admin even when SEMUST can't be reached. An undo only restores the old value while nobody has edited that field since, so your own edits always win. Undoing an article takes it off the site and keeps it as a draft.
 
 = Can I reset my API key? =
 
@@ -71,15 +71,18 @@ Yes! If you believe your API key has been compromised or you simply want to gene
 
 = Is my content safe? =
 
-Yes! SEMUST only modifies your content when you explicitly approve changes in the SEMUST dashboard. No modifications are made without your consent.
+Yes. Without SEMUST Sera, SEMUST changes your content only when you apply a change in the SEMUST dashboard.
+
+SEMUST Sera is off until a site administrator turns it on in wp-admin. Under Semust → Permissions you decide, for every kind of change, whether Sera may do it by itself, only with approval, or never, and which pages, categories and dates are off limits. SEMUST can narrow these permissions but never go above them. Canonical addresses, noindex and redirects always need your explicit approval.
 
 = What features require this plugin? =
 
 This plugin is required for any SEMUST feature that needs to read or modify your WordPress content, such as:
 
 * Applying internal link suggestions
-* Content synchronization
-* Future integrations and features
+* Publishing and updating articles from the SEMUST editor
+* One-click fixes for titles, descriptions and headings
+* SEMUST Sera, the assistant that works on your site within the permissions you give
 
 For more details about SEMUST capabilities, visit [semust.com](https://semust.com).
 
@@ -88,6 +91,47 @@ For more details about SEMUST capabilities, visit [semust.com](https://semust.co
 For support and questions, please visit [semust.com](https://semust.com) or contact us through the SEMUST dashboard.
 
 == Changelog ==
+
+= 1.9.0 =
+* SEMUST Sera can propose a page's canonical address and take a forgotten noindex off a page. Both are closed until you open "Canonical, noindex, robots" under Semust → Permissions, and each one waits for your explicit approval. They are written into your SEO plugin's own fields and undo puts the old setting back exactly.
+* Redirects: an address that is gone can lead to the page that replaced it (301). The rule goes where your site keeps its redirects (the Redirection plugin or Rank Math), otherwise Semust serves it, only on a 404. Closed until you open "Redirects".
+* Structured data: missing Organization, WebSite, Article, BreadcrumbList, FAQPage and Product data is made from what WordPress already has and added to your SEO plugin's own graph. Nothing is added that the page doesn't show.
+* Site settings: llms.txt, three safe security headers, XML-RPC pingback off, WordPress's own sitemap, the sitemap line and AI crawlers in the virtual robots.txt, and the IndexNow key file. Switching one off leaves nothing behind.
+* Internal links: Sera can turn words a paragraph already has into a link to another page of your site, at most one a day per page.
+* Articles: an article of Sera's content calendar goes on the site on its day, as your editor's own blocks, with its SEO title, description and focus keyword. Until then nothing is on your site, and nothing goes live without your approval unless you chose otherwise. Undo takes the article off the site and keeps it as a draft.
+* Author profiles: a short biography and the profile addresses of the people who write on the site, only from what you told Sera. Each one waits for your approval. The organisation's social accounts can be added to Yoast SEO and Rank Math.
+* Your own edits win: when you change something Sera wrote, Sera sees it and leaves that field to you.
+* The SEMUST API key is stored only as a hash. If you go back to a version before 1.8.0, enter the key again.
+* Fixed: llms.txt was sent with the status "404 Not Found", so most readers saw no file. Saving a post no longer leaves it empty until the next scheduled run.
+
+= 1.8.5 =
+* SEMUST Sera can add a short, direct answer right under one of your headings, or a section with a list or a few frequently asked questions, for searches where your page is close to Google's answer box. It answers only from the page's own content and the facts you confirmed, and every answer waits for your approval.
+* Lists are written as your editor writes them (list blocks, or a plain list in the classic editor), and every addition is listed under Semust → Changes, where undo takes exactly those bytes out again.
+* Answers follow the "Adding and refreshing content" permission group.
+* Fixed (All in One SEO): undoing a change that had been the first SEO setting of a page removed the page's other All in One SEO settings as well. Undo now takes back only its own field.
+
+= 1.8.4 =
+* SEMUST Sera can add one section (a heading and its paragraphs) to a post or page for searches Google already shows it for but the content doesn't answer. It writes from the page's own facts and the facts you confirmed, and asks you instead of guessing. Every section waits for your approval.
+* A section goes into the post's own kind of content (blocks or the classic editor), before the page's FAQ or closing heading or at the end, and is listed under Semust → Changes, where undo takes exactly those bytes out again. Pages built with a page builder (Elementor, WPBakery and similar) get no sections.
+* Sections follow the "Adding and refreshing content" permission group.
+
+= 1.8.3 =
+* SEMUST Sera can fix links inside your pages' content: point links to redirected addresses straight at the final page, switch http links to https, remove nofollow from your own pages, give "click here" links a descriptive text, label links that have no text, and remove links to pages that no longer exist (the text stays). Links in menus, widgets and the theme are never touched.
+* Every link change is listed under Semust → Changes and can be undone there, byte for byte. A link whose address is also kept in a block's settings is left for the block editor.
+* Link fixes follow the "Link fixes" permission group.
+
+= 1.8.2 =
+* SEMUST Sera can read your SEO plugin's settings (Yoast SEO, Rank Math) and, only where you allow it, adjust them through the plugin's own settings: title templates, archive indexing, attachment pages, the XML sitemap, organisation name and logo, breadcrumbs and the default social image. Every change is listed under Semust → Changes and can be undone there.
+* Focus keyword and cornerstone (pillar) content can be set for a page, so your SEO plugin's own analysis follows the page's main search query.
+* A new permission group, "SEO plugin page fields". "SEO plugin settings" stays Off until you turn it on.
+* Only the SEO plugin versions SEMUST has verified can be changed; any other version is read only.
+
+= 1.8.1 =
+* A top-level "Semust" menu replaces Settings → SEMUST (the old address redirects). With SEMUST Sera connected it holds Sera's overview (today, tomorrow, alerts, Stop), Waiting for approval (Approve, Reject, Postpone), Changes, Permissions and Notifications.
+* Sera permissions: for every kind of change, Off, Allow or "Only with WordPress approval"; post types, categories, addresses, locked pages, freeze periods and the daily limit. SEMUST can narrow them but never go above them. Every change of a permission is kept in a history.
+* Changes: every change SEMUST and Sera made on this site, with Undo per change and "Undo all of Sera's changes". It works when SEMUST is unreachable; fields edited since are skipped, never overwritten.
+* In the editor: a "Semust Sera" panel to lock a page for Sera and undo its changes there. A "Sera today" Dashboard widget.
+* The plugin still makes no outbound requests: SEMUST sends the panel's content to your site and reads your decisions from it.
 
 = 1.8.0 =
 * One-click connect: "Connect with my SEMUST account" opens SEMUST, you pick the project and the site gets its own key. No key to copy. Pasting a key still works.

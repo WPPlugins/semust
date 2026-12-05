@@ -6,21 +6,30 @@ class SEMUST_Auth {
     const HEADER_KEY = 'X-SEMUST-Key';
 
     /**
-     * Two ways a site holds its app key (1.8):
-     *  - the copy-pasted key, plain in semust_api_key (as since 1.0);
-     *  - one-click connect: only sha256 in semust_api_key_hash + the last 4 characters, so a
-     *    database dump of the site leaks nothing usable.
-     * Saving a new copy-pasted key drops the connect hash, so exactly one key works at a time.
+     * The app key is kept only as its sha256 (semust_api_key_hash) and last 4 characters, so a
+     * database dump of the site leaks nothing usable. One-click connect has done so since 1.8; since
+     * 1.9 a copy-pasted key is hashed the moment it is saved, and one an older version left in plain
+     * text is hashed on the first request after the update. The keys are random (swp_…), so a plain
+     * sha256 is enough, as for the Sera key. Exactly one key works at a time.
      */
     public function __construct() {
         add_action('add_option_semust_api_key', [$this, 'on_plain_key_saved'], 10, 2);
         add_action('update_option_semust_api_key', [$this, 'on_plain_key_saved'], 10, 2);
+        $this->on_plain_key_saved('', get_option('semust_api_key', ''));
     }
 
     public function on_plain_key_saved($a, $value) {
         if (is_string($value) && $value !== '') {
-            delete_option('semust_api_key_hash');
-            delete_option('semust_api_key_last4');
+            update_option('semust_api_key_hash', hash('sha256', $value), false);
+            update_option('semust_api_key_last4', substr($value, -4), false);
+            delete_option('semust_api_key');
+        }
+    }
+
+    /** Disconnect: whichever way the key was kept. */
+    public function forget_key() {
+        foreach (['semust_api_key', 'semust_api_key_hash', 'semust_api_key_last4'] as $o) {
+            delete_option($o);
         }
     }
 
@@ -82,21 +91,8 @@ class SEMUST_Auth {
         return true;
     }
 
-    /**
-     * Get stored API key
-     */
-    public function get_api_key() {
-        return get_option('semust_api_key', '');
-    }
-
-    /**
-     * Validate API key (timing-safe): the plain copy-pasted key, or the hash one-click connect left.
-     */
+    /** Timing-safe. */
     private function validate_key($provided) {
-        $plain = (string) get_option('semust_api_key', '');
-        if ($plain !== '' && hash_equals($plain, (string) $provided)) {
-            return true;
-        }
         $hash = (string) get_option('semust_api_key_hash', '');
         return $hash !== '' && hash_equals($hash, hash('sha256', (string) $provided));
     }
@@ -105,21 +101,19 @@ class SEMUST_Auth {
      * Check if plugin is configured
      */
     public function is_configured() {
-        return $this->get_api_key() !== '' || (string) get_option('semust_api_key_hash', '') !== '';
+        return (string) get_option('semust_api_key_hash', '') !== '';
     }
 
-    /** "…abcd" for display, whichever way the key is held. */
+    /** "…abcd" for display. */
     public function key_last4() {
-        $plain = $this->get_api_key();
-        return $plain !== '' ? substr($plain, -4) : (string) get_option('semust_api_key_last4', '');
+        return (string) get_option('semust_api_key_last4', '');
     }
 
     /**
-     * The HMAC secret of outgoing webhooks: the plain key, or its sha256 when only that is kept
-     * (the receiver hashes the key it holds). Nothing in the backend registers webhooks today.
+     * The HMAC secret of outgoing webhooks: the key's sha256 (the receiver hashes the key it holds).
+     * Nothing in the backend registers webhooks; Sera pulls instead (SEMUST_Sera_Edits).
      */
     public function webhook_secret() {
-        $plain = $this->get_api_key();
-        return $plain !== '' ? $plain : (string) get_option('semust_api_key_hash', '');
+        return (string) get_option('semust_api_key_hash', '');
     }
 }

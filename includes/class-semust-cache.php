@@ -63,4 +63,23 @@ class SEMUST_Cache {
             }
         }
     }
+
+    /**
+     * Purge every page: a site-level change (an SEO plugin setting, B10a) shows on many pages, and
+     * the live check samples several of them. Each cache plugin's own "purge all", where it has one.
+     */
+    public static function purge_site() {
+        wp_cache_flush();
+        do_action('semust_site_updated');
+        if (defined('LSCWP_V') || has_action('litespeed_purge_all')) {
+            do_action('litespeed_purge_all');
+        }
+        $calls = ['rocket_clean_domain' => [], 'w3tc_flush_all' => [], 'wp_cache_clear_cache' => [],
+                  'sg_cachepress_purge_cache' => [], 'wpfc_clear_all_cache' => [true]];
+        foreach ($calls as $fn => $args) {
+            if (function_exists($fn)) {
+                call_user_func_array($fn, $args);
+            }
+        }
+    }
 }

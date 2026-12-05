@@ -23,6 +23,16 @@ abstract class SEMUST_Field {
         return 'content';
     }
 
+    /** 'site' for a setting of the whole site (seo_setting): journaled in the site journal, no page target. */
+    public function level() {
+        return 'page';
+    }
+
+    /** Site-level fields: the pages the backend reads after the write, [['url' => …, 'title'|'contains' => …], …]. */
+    public function checks(array $entry) {
+        return [];
+    }
+
     /** False for journal-only fields that /change-apply can't set (post_update). */
     public function applicable() {
         return true;

@@ -60,7 +60,7 @@ $site_description = get_bloginfo('description');
                 // it first when the field is filled but not yet verified; without
                 // JS this stays a plain link and simply navigates away.
                 ?>
-                <a href="<?php echo esc_url(admin_url('options-general.php?page=semust')); ?>"
+                <a href="<?php echo esc_url(admin_url('admin.php?page=semust')); ?>"
                    id="wizard-skip-btn" class="button">
                     <?php esc_html_e('Skip Setup', 'semust'); ?>
                 </a>
@@ -183,7 +183,7 @@ $site_description = get_bloginfo('description');
             <div id="semust-llms-live-log" class="semust-live-log" style="display:none;"></div>
 
             <div class="semust-wizard-links">
-                <a href="<?php echo esc_url(admin_url('options-general.php?page=semust')); ?>">
+                <a href="<?php echo esc_url(admin_url('admin.php?page=semust')); ?>">
                     <?php esc_html_e('View Full Settings', 'semust'); ?>
                 </a>
                 <a href="<?php echo esc_url(home_url('/llms.txt')); ?>" target="_blank">

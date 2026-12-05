@@ -16,13 +16,9 @@ class SEMUST_Admin {
     }
 
     public function add_menu() {
-        add_options_page(
-            __('SEMUST SEO Plugin', 'semust'),
-            __('SEMUST', 'semust'),
-            'manage_options',
-            'semust',
-            [$this, 'render_page']
-        );
+        // 1.8.1 (Sera B9b): a top-level "Semust" menu replaces Settings → SEMUST; the old address
+        // redirects (SEMUST_Sera_Panel::redirect_old_page).
+        SEMUST_Sera_Panel::add_menu();
 
         // Hidden wizard page (no menu entry)
         add_submenu_page(
@@ -153,7 +149,10 @@ class SEMUST_Admin {
         $remove = !empty($_POST['semust_remove_api_key']);
         $resolved = SEMUST_Settings_Resolver::resolve_api_key(sanitize_text_field($value), $stored, $remove);
 
-        if ($remove && $stored !== '') {
+        // The key itself is kept only as a hash (SEMUST_Auth), so "remove" clears that, not this option.
+        $auth = SEMUST_Core::instance()->auth;
+        if ($remove && $resolved === '' && $auth->is_configured()) {
+            $auth->forget_key();
             add_settings_error(
                 'semust_api_key',
                 'key_removed',
@@ -182,6 +181,16 @@ class SEMUST_Admin {
             SEMUST_VERSION,
             true
         );
+
+        wp_enqueue_style('semust-sera', SEMUST_PLUGIN_URL . 'admin/css/sera.css', [], SEMUST_VERSION);
+        wp_enqueue_script('semust-sera', SEMUST_PLUGIN_URL . 'admin/js/sera.js', [], SEMUST_VERSION, true);
+        wp_localize_script('semust-sera', 'semustSera', [
+            'ajaxUrl'         => admin_url('admin-ajax.php'),
+            'confirmExplicit' => __('Approve this change on %s? It changes how search engines treat the page.', 'semust'),
+            'confirmUndoAll'  => __('Undo all of Sera\'s changes on this site?', 'semust'),
+            'undoProgress'    => __('%1$d undone, %2$d skipped, %3$d left', 'semust'),
+            'undoFailed'      => __('Stopped; submit again to continue.', 'semust'),
+        ]);
 
         wp_localize_script('semust-admin', 'semustAdmin', [
             'showText'          => __('Show', 'semust'),
@@ -364,8 +373,7 @@ class SEMUST_Admin {
             return;
         }
 
-        $api_key = get_option('semust_api_key', '');
-        if (empty($api_key)) {
+        if (!SEMUST_Core::instance()->auth->is_configured()) {
             return;
         }
 

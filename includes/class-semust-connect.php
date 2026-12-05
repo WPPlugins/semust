@@ -116,8 +116,8 @@ class SEMUST_Connect {
         }
         check_admin_referer('semust_connect_finish');
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- checked by check_admin_referer above
-        if (!empty($_POST['semust_sera_mode'])) {
-            SEMUST_Sera::enable_by_site_admin();
+        if (!empty($_POST['semust_sera_mode']) && SEMUST_Sera::enable_by_site_admin()) {
+            SEMUST_Sera_Access::apply_consent_preset('');
         }
         if (!empty($_POST['semust_auto_update']) && self::auto_updates_allowed()) {
             self::enable_auto_update();
@@ -139,12 +139,19 @@ class SEMUST_Connect {
             update_option(SEMUST_Sera::CAP, SEMUST_Sera_Gate::clamp_cap(absint($_POST['semust_sera_daily_cap'])));
         }
         if (!empty($_POST['semust_sera_mode']) && empty($_POST['semust_sera_stop'])) {
-            SEMUST_Sera::enable_by_site_admin();
+            $was_on = SEMUST_Sera::enabled();
+            if (SEMUST_Sera::enable_by_site_admin() && !$was_on) {
+                // The first switch-on applies the preset the admin picked (plan 28 §6).
+                $preset = isset($_POST['semust_sera_preset']) ? sanitize_key(wp_unslash($_POST['semust_sera_preset'])) : '';
+                SEMUST_Sera_Access::apply_consent_preset($preset);
+            }
         } else {
             SEMUST_Sera::disable();
         }
+        // The Sera overview's "Sera'ya izin ver" posts here too and wants to come back (B9b).
+        $back = !empty($_POST['_semust_back']) ? esc_url_raw(wp_unslash($_POST['_semust_back'])) : '';
         // phpcs:enable
-        wp_safe_redirect(self::settings_url(['saved' => '1']));
+        wp_safe_redirect($back !== '' && strpos($back, admin_url()) === 0 ? add_query_arg(['saved' => '1'], $back) : self::settings_url(['saved' => '1']));
         exit;
     }
 
@@ -209,6 +216,15 @@ class SEMUST_Connect {
                 <p><label><?php esc_html_e('Daily change limit', 'semust'); ?>
                     <input type="number" name="semust_sera_daily_cap" min="<?php echo (int) SEMUST_Sera_Gate::MIN_CAP; ?>" max="<?php echo (int) SEMUST_Sera_Gate::MAX_CAP; ?>" value="<?php echo (int) $info['daily_cap']; ?>" style="width:90px" /></label>
                     <span class="description"><?php echo esc_html(sprintf(__('Today: %d changes', 'semust'), $info['today_count'])); ?></span></p>
+                <?php if (!$info['enabled']) : ?>
+                <fieldset class="semust-sera-presets"><legend><strong><?php esc_html_e('How freely may Sera work here?', 'semust'); ?></strong></legend>
+                    <p><label><input type="radio" name="semust_sera_preset" value="temkinli" />
+                        <?php esc_html_e('Cautious: every change needs my approval in WordPress', 'semust'); ?></label></p>
+                    <p><label><input type="radio" name="semust_sera_preset" value="dengeli" checked="checked" />
+                        <?php esc_html_e('Balanced (recommended): alt text, Open Graph and internal links on their own; titles, metas and headings after approval; canonical, noindex and redirects off', 'semust'); ?></label></p>
+                    <p class="description"><?php esc_html_e('You can change every group later under Sera permissions.', 'semust'); ?></p>
+                </fieldset>
+                <?php endif; ?>
                 <p class="description"><?php echo esc_html(sprintf(__('Sera key: …%s', 'semust'), (string) get_option(SEMUST_Sera::KEY_LAST4, ''))); ?></p>
                 <p><button type="submit" class="button button-primary"><?php esc_html_e('Save', 'semust'); ?></button>
                    <?php if ($info['enabled']) : ?>

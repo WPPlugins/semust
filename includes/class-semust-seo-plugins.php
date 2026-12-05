@@ -15,10 +15,15 @@
  */
 class SEMUST_SEO_Plugins {
 
+    /** Post meta: our write created this page's aioseo_posts row (SEMUST_SEO_Keys::aioseo_settings of it). */
+    const AIOSEO_ROW = '_semust_aioseo_row';
+
     /** Hooks for the no-SEO-plugin fallback. Prints nothing unless Semust meta exists on the page. */
     public static function init() {
         add_filter('pre_get_document_title', [__CLASS__, 'fallback_title'], 20);
         add_action('wp_head', [__CLASS__, 'fallback_head'], 1);
+        add_filter('get_canonical_url', [__CLASS__, 'fallback_canonical'], 20, 2);
+        add_filter('wp_robots', [__CLASS__, 'fallback_robots'], 20);
     }
 
     /** @return array[] [['slug' => …, 'version' => …], …] in SEMUST_SEO_Keys::ORDER */
@@ -115,6 +120,9 @@ class SEMUST_SEO_Plugins {
                 self::restore($post_id, $field, $read['state'], $plugin);
                 return self::refused('readback_mismatch');
             }
+            if (empty($read['state']['row'])) {
+                update_post_meta($post_id, self::AIOSEO_ROW, SEMUST_SEO_Keys::aioseo_settings($row)); // our write made this row
+            }
             return ['after' => $value, 'plugin' => $plugin];
         }
 
@@ -137,15 +145,64 @@ class SEMUST_SEO_Plugins {
         return ['after' => $value, 'plugin' => $plugin];
     }
 
+    /**
+     * The stored values of some keys (post meta, or aioseo_posts columns) as restore() takes them:
+     * the fields whose value is made from several keys (SEMUST_Field_Indexing) read and write
+     * through these three.
+     */
+    public static function raw_read($post_id, $plugin, array $keys) {
+        if ($plugin === 'aioseo') {
+            $row = self::aioseo_row($post_id);
+            $cols = [];
+            foreach ($keys as $c) {
+                $cols[$c] = $row && array_key_exists($c, $row) ? $row[$c] : null;
+            }
+            return ['row' => $row !== null, 'cols' => $cols];
+        }
+        $state = [];
+        foreach ($keys as $key) {
+            $state[$key] = self::meta_get($post_id, $key);
+        }
+        return $state;
+    }
+
+    /** key => value (null = absent) of a raw_read state. */
+    public static function raw_values($plugin, array $state) {
+        if ($plugin === 'aioseo') {
+            return $state['cols'];
+        }
+        return array_map(function ($s) { return $s['value']; }, $state);
+    }
+
+    /** @param array $set key => value, null = delete the key; $state is what raw_read gave before */
+    public static function raw_write($post_id, $plugin, array $set, array $state) {
+        if ($plugin === 'aioseo') {
+            $ok = self::aioseo_save($post_id, $set);
+            $row = self::aioseo_row($post_id);
+            if ($ok && $row && empty($state['row'])) {
+                update_post_meta($post_id, self::AIOSEO_ROW, SEMUST_SEO_Keys::aioseo_settings($row)); // our write made this row
+            }
+            return $ok && $row !== null;
+        }
+        foreach ($set as $key => $v) {
+            $v === null ? self::meta_delete($post_id, $key) : self::meta_set($post_id, $key, $v);
+        }
+        self::after_write($post_id, $plugin);
+        return true;
+    }
+
     /** Put every key back exactly: an absent key is deleted again, not left empty. */
     public static function restore($post_id, $field, array $state, $plugin) {
         if ($plugin === 'aioseo') {
-            if (empty($state['row'])) {
-                global $wpdb;
-                $wpdb->delete(self::aioseo_table(), ['post_id' => (int) $post_id], ['%d']);
-            } else {
+            // Only our own columns: the row also holds the page's other AIOSEO settings, our other
+            // fields and what the owner set since. Until 1.8.5 the undo of the field that had
+            // created the row deleted it whole (found by the lab on p4, 2026-12-03).
+            if (!empty($state['row'])) {
                 self::aioseo_save($post_id, $state['cols']);
+            } elseif (self::aioseo_row($post_id) !== null) {
+                self::aioseo_save($post_id, SEMUST_SEO_Keys::aioseo_empty($state['cols']));
             }
+            self::aioseo_drop_row($post_id);
             return true;
         }
         foreach ($state as $key => $s) {
@@ -197,6 +254,7 @@ class SEMUST_SEO_Plugins {
                     break;
                 case 'rank_math':
                     if (class_exists('RankMath\\Helper')) {
+                        self::rank_math_vars();
                         $title = self::rank_math_template($post, 'rank_math_title', 'title');
                         $desc  = self::rank_math_template($post, 'rank_math_description', 'description');
                         $out['seo_title'] = $title;
@@ -234,6 +292,26 @@ class SEMUST_SEO_Plugins {
         return $out;
     }
 
+    /**
+     * Rank Math registers its %title% / %sep% / %sitename% variables on the front end's `wp`
+     * action only; a REST request (/resolve, /change-apply) never reaches it, so replace_vars left
+     * every variable blank and "rendered" was empty on Rank Math sites (found in the B10a lab, p10:
+     * the title-template check had no sampled page to read). Set them up once, as `wp` would.
+     */
+    private static function rank_math_vars() {
+        if (!function_exists('rank_math')) {
+            return;
+        }
+        try {
+            $vars = rank_math()->variables;
+            if (is_object($vars) && method_exists($vars, 'setup')) {
+                $vars->setup(); // a no-op once set up
+            }
+        } catch (\Throwable $e) {
+            // An older Rank Math without the manager: rendered stays empty, the live check falls back.
+        }
+    }
+
     private static function rank_math_template($post, $meta_key, $kind) {
         $tpl = get_post_meta($post->ID, $meta_key, true);
         if ($tpl === '') {
@@ -269,6 +347,11 @@ class SEMUST_SEO_Plugins {
             return;
         }
         $id = get_queried_object_id();
+        // B11a: a theme that took WordPress's own canonical tag away still prints the one set here.
+        $canonical = get_post_meta($id, '_semust_canonical', true);
+        if (is_string($canonical) && $canonical !== '' && !has_action('wp_head', 'rel_canonical')) {
+            echo '<link rel="canonical" href="' . esc_url($canonical) . '" />' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped
+        }
         $tags = [
             ['name', 'description', '_semust_meta_description'],
             ['property', 'og:title', '_semust_og_title'],
@@ -282,6 +365,30 @@ class SEMUST_SEO_Plugins {
                 echo '<meta ' . $t[0] . '="' . esc_attr($t[1]) . '" content="' . $content . '" />' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
             }
         }
+    }
+
+    /** B11a: the page's canonical on a site with no SEO plugin, through WordPress's own <link rel="canonical">. */
+    public static function fallback_canonical($url, $post) {
+        $v = $post && self::primary() === 'none' ? get_post_meta($post->ID, '_semust_canonical', true) : '';
+        return is_string($v) && $v !== '' ? $v : $url;
+    }
+
+    /**
+     * B11a: the page's index word on a site with no SEO plugin, through WordPress's own robots tag
+     * (5.7+). "index" takes away a noindex another filter set on this page, never the site's own
+     * switch (Ayarlar → Okuma).
+     */
+    public static function fallback_robots($robots) {
+        if (!is_singular() || self::primary() !== 'none') {
+            return $robots;
+        }
+        $v = get_post_meta(get_queried_object_id(), '_semust_robots', true);
+        if ($v === 'noindex') {
+            $robots['noindex'] = true;
+        } elseif ($v === 'index' && get_option('blog_public')) {
+            unset($robots['noindex']);
+        }
+        return $robots;
     }
 
     // ---------------------------------------------------------------------------- internals
@@ -363,6 +470,23 @@ class SEMUST_SEO_Plugins {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- AIOSEO's own table; read back after the model saved
         $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE post_id = %d", (int) $post_id), ARRAY_A);
         return is_array($row) ? $row : null;
+    }
+
+    /**
+     * The last of our fields was undone: a row our write had created goes too, as long as it holds
+     * nothing but what it was created with. Otherwise it is the owner's, and stays.
+     */
+    private static function aioseo_drop_row($post_id) {
+        $made = (string) get_post_meta($post_id, self::AIOSEO_ROW, true);
+        $row  = $made === '' ? null : self::aioseo_row($post_id);
+        if ($made === '' || ($row && !SEMUST_SEO_Keys::aioseo_blank($row) && SEMUST_SEO_Keys::aioseo_settings($row) === $made)) {
+            return; // not ours, or another of our fields is still in it
+        }
+        if ($row && SEMUST_SEO_Keys::aioseo_settings($row) === $made) {
+            global $wpdb;
+            $wpdb->delete(self::aioseo_table(), ['post_id' => (int) $post_id], ['%d']);
+        }
+        delete_post_meta($post_id, self::AIOSEO_ROW);
     }
 
     /** Through AIOSEO's own model, so its caches and timestamps stay right. */
